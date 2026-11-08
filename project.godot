@@ -8,6 +8,10 @@ run/main_scene="res://scenes/main.tscn"
 config/icon="res://assets/icon.png"
 config/features=PackedStringArray("4.7")
 
+[autoload]
+
+MultiplayerInput="*res://addons/multiplayer_input/multiplayer_input_manager.gd"
+
 [locale]
 
 translations=PackedStringArray("res://i18n/translations.de.translation", "res://i18n/translations.en.translation")
@@ -16,7 +20,7 @@ locale/fallback="en"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg")
+enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg", "res://addons/multiplayer_input/plugin.cfg")
 
 [display]
 
@@ -33,5 +37,5 @@ renderer/rendering_method.web="gl_compatibility"
 
 [input_devices]
 
-pointing/emulate_touch_from_mouse=true
+pointing/emulate_touch_from_mouse=false
 pointing/emulate_mouse_from_touch=true

@@ -67,7 +67,7 @@ Vor jeder Runde fliegen die Bomber zur Startposition (Steuerung gesperrt), bei 2
 
 ## Tests
 
-GdUnit4 (v6.2.2, unter `addons/` mitgeliefert), Godot 4.7. Aktuell laufen 182 Tests (175 Kern, 7 Präsentation) grün; der GitHub-Actions-Workflow `.github/workflows/test.yml` führt sie bei Push und Pull Request aus:
+GdUnit4 (v6.2.2, unter `addons/` mitgeliefert), Godot 4.7. Aktuell laufen 200 Tests (185 Kern, 15 Präsentation) grün; der GitHub-Actions-Workflow `.github/workflows/test.yml` führt sie bei Push und Pull Request aus:
 
 ```sh
 GODOT_BIN=$(which godot) addons/gdUnit4/runtest.sh -a test
@@ -89,10 +89,13 @@ Zur Laufzeit wird beim ersten Start automatisch der kanonische Benutzerordner `D
 
 ## Export & Testversionen
 
-Das Projekt ist mit Export-Presets (`export_presets.cfg`) für **Windows Desktop**, **Linux**, **macOS** und **Web (HTML5)** konfiguriert:
+Das Projekt ist mit Export-Presets (`export_presets.cfg`) für **Windows Desktop**, **Linux**, **macOS**, **iOS (iPad/iPhone Xcode Project)** und **Web (HTML5)** konfiguriert:
 
 - **Lokaler Export:**  
   Im Godot-Editor über `Projekt` $\to$ `Exportieren...` oder auf der Kommandozeile:
+  ```sh
+  godot --headless --export-debug "iOS" "builds/ios/ClanBomber.xcodeproj"
+  ```
   ```bash
   godot --headless --export-release "Windows Desktop" builds/windows/ClanBomber.exe
   ```

@@ -69,3 +69,23 @@ func test_touch_overlay_bomb_and_pause_signals() -> void:
 	overlay.pause_pressed.connect(func(): pause_fired[0] = true)
 	overlay.pause_btn.pressed.emit()
 	assert_bool(pause_fired[0]).is_true()
+
+func test_touch_overlay_default_inactive_on_desktop() -> void:
+	var overlay := ClanBomberTouchOverlay.new()
+	add_child(overlay)
+	auto_free(overlay)
+	if not OS.has_feature("mobile") and not OS.has_feature("android") and not OS.has_feature("ios"):
+		assert_bool(overlay.is_touch_active).is_false()
+		assert_bool(overlay.root_control.visible).is_false()
+		
+		# Hotkey / Programmatic Toggle
+		var active = overlay.toggle_touch_overlay()
+		assert_bool(active).is_true()
+		assert_bool(overlay.is_touch_active).is_true()
+		assert_bool(overlay.root_control.visible).is_true()
+		
+		# Toggle zurück
+		active = overlay.toggle_touch_overlay()
+		assert_bool(active).is_false()
+		assert_bool(overlay.is_touch_active).is_false()
+		assert_bool(overlay.root_control.visible).is_false()

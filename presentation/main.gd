@@ -14,6 +14,7 @@ const HURRY_LIMIT_MS := 20000
 const HURRY_BEEP_INTERVAL_MS := 900
 
 const ClanBomberTouchOverlay = preload("res://presentation/clanbomber_touch_overlay.gd")
+const PlayerInputSlot = preload("res://addons/multiplayer_input/player_slot.gd")
 
 @onready var view3d: ArenaView3D = $ArenaView3D
 @onready var sfx: Sfx = $Sfx
@@ -396,7 +397,7 @@ func _input(event: InputEvent) -> void:
 				_debug_spawn_extras()
 	elif event is InputEventJoypadButton:
 		var button := event as InputEventJoypadButton
-		if button.button_index == JOY_BUTTON_A:
+		if button.button_index == JOY_BUTTON_A or button.button_index == JOY_BUTTON_B:
 			_bomb_for_controller(GameConfig.Controller.PAD_1 + button.device)
 
 
@@ -496,18 +497,38 @@ func _bomb_for_controller(controller: int) -> void:
 		_world.action_bomb(slot + 1)
 
 
+func _vector_to_dir4(v: Vector2) -> Vector2i:
+	if v.length() < 0.2:
+		return Vector2i.ZERO
+	if absf(v.x) > absf(v.y):
+		return Vector2i(int(signf(v.x)), 0)
+	return Vector2i(0, int(signf(v.y)))
+
+
 func _apply_human_input() -> void:
 	var config := _menu.config
 	var touch_slot := _get_touch_player_slot()
+	var mp_input = get_node_or_null("/root/MultiplayerInput")
 	for slot in GameConfig.SLOT_COUNT:
 		var direction := Vector2i.ZERO
 		match config.slots[slot]:
 			GameConfig.Controller.KEYBOARD_1:
-				direction = _axis(KEY_A, KEY_D, KEY_W, KEY_S)
+				if mp_input:
+					var v = mp_input.get_move_vector(slot)
+					if v != Vector2.ZERO:
+						direction = _vector_to_dir4(v)
+				if direction == Vector2i.ZERO:
+					direction = _axis(KEY_A, KEY_D, KEY_W, KEY_S)
 			GameConfig.Controller.KEYBOARD_2:
 				direction = _axis(KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN)
 			GameConfig.Controller.PAD_1, GameConfig.Controller.PAD_2, GameConfig.Controller.PAD_3, GameConfig.Controller.PAD_4, GameConfig.Controller.PAD_5, GameConfig.Controller.PAD_6, GameConfig.Controller.PAD_7, GameConfig.Controller.PAD_8:
-				direction = _pad_axis(config.pad_device(slot))
+				var dev := config.pad_device(slot)
+				if mp_input and slot < mp_input.slots.size() and mp_input.slots[slot].device_type == PlayerInputSlot.DeviceType.JOYPAD:
+					var v = mp_input.get_move_vector(slot)
+					if v != Vector2.ZERO:
+						direction = _vector_to_dir4(v)
+				if direction == Vector2i.ZERO:
+					direction = _pad_axis(dev)
 			_:
 				continue
 		if slot == touch_slot and _touch_overlay and _touch_overlay.current_direction != Vector2i.ZERO:
