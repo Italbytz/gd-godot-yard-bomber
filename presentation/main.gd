@@ -14,6 +14,7 @@ const HURRY_LIMIT_MS := 20000
 const HURRY_BEEP_INTERVAL_MS := 900
 
 const ClanBomberTouchOverlay = preload("res://presentation/clanbomber_touch_overlay.gd")
+const CouchNav = preload("res://addons/couch_ui/couch_nav.gd")
 const PlayerInputSlot = preload("res://addons/multiplayer_input/player_slot.gd")
 
 @onready var view3d: ArenaView3D = $ArenaView3D
@@ -363,7 +364,13 @@ func _input(event: InputEvent) -> void:
 		_handle_scoreboard_input(event)
 		return
 
-	if _menu.visible or _world == null or _intro:
+	if _menu.visible:
+		if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A:
+			if CouchNav.activate_focused(get_viewport()):
+				get_viewport().set_input_as_handled()
+				return
+		return
+	if _world == null or _intro:
 		return
 
 	if event is InputEventKey:
