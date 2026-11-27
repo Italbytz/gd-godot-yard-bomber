@@ -55,7 +55,9 @@ var _slot_cards: Array[CouchPlayerCard] = []
 var _map_idx: int = 0
 var _map_name_lbl: Label
 var _map_thumb_rect: TextureRect
+var _map_toggle_btn: Button
 var _map_order_btn: Button
+var _map_dir_dialog: FileDialog
 var _match_pts_btn: Button
 var _match_time_btn: Button
 var _lb_lbl: Label
@@ -926,31 +928,96 @@ func _build_couch_ui() -> void:
 	_map_thumb_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_shell.arena_box.add_child(_map_thumb_rect)
 
-	var next_map_btn := Button.new()
-	next_map_btn.text = "NÄCHSTE KARTE"
-	next_map_btn.custom_minimum_size = Vector2(320, 44)
-	next_map_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	next_map_btn.pressed.connect(func() -> void:
+	var nav_row := HBoxContainer.new()
+	nav_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	nav_row.add_theme_constant_override("separation", 10)
+	_shell.arena_box.add_child(nav_row)
+
+	var prev_map_btn := Button.new()
+	prev_map_btn.text = "◀ VORHERIGE"
+	prev_map_btn.custom_minimum_size = Vector2(160, 42)
+	prev_map_btn.pressed.connect(func() -> void:
 		if not _catalog.names.is_empty():
-			_map_idx = (_map_idx + 1) % _catalog.names.size()
-			_menu.config.map_pool = [_catalog.names[_map_idx]]
-			_menu.config.save_to(SETTINGS_PATH)
+			_map_idx = (_map_idx + _catalog.names.size() - 1) % _catalog.names.size()
 			_refresh_couch_shell()
 	)
-	_shell.arena_box.add_child(next_map_btn)
+	nav_row.add_child(prev_map_btn)
 
-	_map_order_btn = Button.new()
-	_map_order_btn.custom_minimum_size = Vector2(320, 44)
-	_map_order_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_map_order_btn.pressed.connect(func() -> void:
-		_menu.config.random_order = not _menu.config.random_order
-		if _menu.config.random_order:
-			_menu.config.map_pool = _catalog.names.duplicate()
+	_map_toggle_btn = Button.new()
+	_map_toggle_btn.custom_minimum_size = Vector2(210, 42)
+	_map_toggle_btn.pressed.connect(func() -> void:
+		if _catalog.names.is_empty():
+			return
+		var mname: String = _catalog.names[_map_idx % _catalog.names.size()]
+		if _menu.config.map_pool.has(mname):
+			if _menu.config.map_pool.size() > 1:
+				_menu.config.map_pool.erase(mname)
+		else:
+			_menu.config.map_pool.append(mname)
 		_menu.config.save_to(SETTINGS_PATH)
 		_refresh_couch_shell()
 	)
-	_shell.arena_box.add_child(_map_order_btn)
-	_shell.wire_subpage_focus(CouchMenuShell.Page.ARENA, [next_map_btn, _map_order_btn])
+	nav_row.add_child(_map_toggle_btn)
+
+	var next_map_btn := Button.new()
+	next_map_btn.text = "NÄCHSTE ▶"
+	next_map_btn.custom_minimum_size = Vector2(160, 42)
+	next_map_btn.pressed.connect(func() -> void:
+		if not _catalog.names.is_empty():
+			_map_idx = (_map_idx + 1) % _catalog.names.size()
+			_refresh_couch_shell()
+	)
+	nav_row.add_child(next_map_btn)
+
+	var pool_row := HBoxContainer.new()
+	pool_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	pool_row.add_theme_constant_override("separation", 10)
+	_shell.arena_box.add_child(pool_row)
+
+	_map_order_btn = Button.new()
+	_map_order_btn.custom_minimum_size = Vector2(230, 42)
+	_map_order_btn.pressed.connect(func() -> void:
+		_menu.config.random_order = not _menu.config.random_order
+		_menu.config.save_to(SETTINGS_PATH)
+		_refresh_couch_shell()
+	)
+	pool_row.add_child(_map_order_btn)
+
+	var all_maps_btn := Button.new()
+	all_maps_btn.text = "ALLE AKTIVIEREN"
+	all_maps_btn.custom_minimum_size = Vector2(180, 42)
+	all_maps_btn.pressed.connect(func() -> void:
+		_menu.config.map_pool = _catalog.names.duplicate()
+		_menu.config.save_to(SETTINGS_PATH)
+		_refresh_couch_shell()
+	)
+	pool_row.add_child(all_maps_btn)
+
+	var dir_btn := Button.new()
+	dir_btn.text = "📁 KARTENORDNER"
+	dir_btn.custom_minimum_size = Vector2(190, 42)
+	dir_btn.pressed.connect(func() -> void:
+		if _map_dir_dialog:
+			_map_dir_dialog.current_dir = _expanded_path(_menu.config.external_map_dir)
+			_map_dir_dialog.popup_centered_ratio(0.65)
+	)
+	pool_row.add_child(dir_btn)
+
+	_map_dir_dialog = FileDialog.new()
+	_map_dir_dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+	_map_dir_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	_map_dir_dialog.use_native_dialog = true
+	_map_dir_dialog.dir_selected.connect(func(d: String) -> void:
+		_menu.config.external_map_dir = d
+		_on_map_dir_changed(d)
+		_map_idx = 0
+		_refresh_couch_shell()
+	)
+	$UI.add_child(_map_dir_dialog)
+
+	CouchNav.wire_row_focus([prev_map_btn, _map_toggle_btn, next_map_btn], true)
+	CouchNav.wire_row_focus([_map_order_btn, all_maps_btn, dir_btn], true)
+	_shell.wire_subpage_focus(CouchMenuShell.Page.ARENA, [_map_toggle_btn, _map_order_btn])
 
 	# Subpage: MATCH & REGELN
 	_match_pts_btn = Button.new()
@@ -1117,12 +1184,15 @@ func _refresh_couch_shell() -> void:
 			c.set_status(GameConfig.NAMES.get(ctrl, "Aus"))
 	if _map_name_lbl and not _catalog.names.is_empty():
 		var mname: String = _catalog.names[_map_idx % _catalog.names.size()]
-		_map_name_lbl.text = mname.get_basename()
+		var in_pool := _menu.config.map_pool.has(mname)
+		_map_name_lbl.text = "%s   (%d / %d aktiv)" % [mname.get_basename(), _menu.config.map_pool.size(), _catalog.names.size()]
+		if _map_toggle_btn:
+			_map_toggle_btn.text = "✓ AKTIV IM POOL" if in_pool else "✗ DEAKTIVIERT"
 		var tpath := "res://assets/textures/map_thumbs/%s.png" % mname.get_basename()
 		if _map_thumb_rect and ResourceLoader.exists(tpath):
 			_map_thumb_rect.texture = load(tpath)
 	if _map_order_btn:
-		_map_order_btn.text = "REIHENFOLGE: ZUFÄLLIG (ALLE)" if _menu.config.random_order else "REIHENFOLGE: GEWÄHLTE KARTE"
+		_map_order_btn.text = "REIHENFOLGE: ZUFÄLLIG" if _menu.config.random_order else "REIHENFOLGE: DER REIHE NACH"
 	if _match_pts_btn:
 		_match_pts_btn.text = "PUNKTE ZUM SIEG: %d" % _menu.config.points_to_win
 	if _match_time_btn:
