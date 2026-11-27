@@ -557,7 +557,16 @@ func _sync_bombs() -> void:
 			continue
 		var node: Node3D = _bombs.get(bomb.id)
 		if node == null:
-			node = BOMB_SCENE.instantiate()
+			node = Node3D.new()
+			var model := BOMB_SCENE.instantiate()
+			model.name = "Model"
+			node.add_child(model)
+			var ring_mesh := CylinderMesh.new()
+			ring_mesh.top_radius = 0.43
+			ring_mesh.bottom_radius = 0.43
+			ring_mesh.height = 0.016
+			var ring := _add_mesh(node, ring_mesh, _material(Color(0.95, 0.32, 0.12, 0.55), true), Vector3(0, 0.012, 0))
+			ring.name = "GridRing"
 			add_child(node)
 			_bombs[bomb.id] = node
 		node.visible = true
@@ -575,8 +584,11 @@ func _sync_bombs() -> void:
 			scale_vec.x *= scale_xz
 			scale_vec.z *= scale_xz
 			scale_vec.y *= scale_y
-		node.scale = scale_vec
-		node.position = _world_pos(Vector2(bomb.pos)) + Vector3(0, lift, 0)
+		var model_node: Node3D = node.get_node("Model")
+		model_node.scale = scale_vec
+		model_node.position = Vector3(0, lift, 0)
+		var grid_pos := _world_pos(Vector2(bomb.pos))
+		node.position = grid_pos
 	for id: int in _bombs.keys():
 		if not live.has(id):
 			_bombs[id].queue_free()
