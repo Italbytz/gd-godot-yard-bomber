@@ -15,6 +15,7 @@ const HURRY_BEEP_INTERVAL_MS := 900
 
 const ClanBomberTouchOverlay = preload("res://presentation/clanbomber_touch_overlay.gd")
 const CouchNav = preload("res://addons/couch_ui/couch_nav.gd")
+const CouchTheme = preload("res://addons/couch_ui/couch_theme.gd")
 const PlayerInputSlot = preload("res://addons/multiplayer_input/player_slot.gd")
 
 @onready var view3d: ArenaView3D = $ArenaView3D
@@ -60,6 +61,9 @@ func _ready() -> void:
 	_menu.config.save_to(SETTINGS_PATH)
 	_rebuild_catalog()
 	_setup_vignette()
+	var shared_theme := CouchTheme.build()
+	_scoreboard.theme = shared_theme
+	_menu.theme = shared_theme
 	$UI.add_child(_scoreboard)
 	$UI.add_child(_menu)
 	_touch_overlay = ClanBomberTouchOverlay.new()
