@@ -8,7 +8,7 @@ const CHARACTER_MODELS := ["oozi", "oobi", "oopi", "oodi", "oopi", "oodi", "oozi
 const WALL_SCENE := preload("res://assets/models/mini-dungeon/wall.glb")
 const TRAP_SCENE := preload("res://assets/models/mini-dungeon/trap.glb")
 const BOX_SCENE := preload("res://assets/models/mini-dungeon/barrel.glb")
-const BOMB_SCENE := preload("res://assets/models/platformer/bomb.glb")
+const BOMB_SCENE := preload("res://assets/models/custom_bomb.glb")
 const FLOOR_SCENE := preload("res://assets/models/mini-dungeon/floor.glb")
 const PLAYER_COLORS: Array[Color] = [
 	Color("e8504a"), Color("4a90e8"), Color("5bc45b"), Color("e8c84a"),

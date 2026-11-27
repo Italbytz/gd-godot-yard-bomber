@@ -41,6 +41,7 @@ var _ais: Dictionary = {}
 var _bgm := AudioStreamPlayer.new()
 var _menu_music: AudioStream
 var _game_music: AudioStream
+var _hurry_music: AudioStream
 var _vignette: TextureRect
 
 
@@ -49,6 +50,7 @@ func _ready() -> void:
 	add_child(_bgm)
 	_menu_music = _load_looping_stream("res://assets/audio/music/music_menu.ogg")
 	_game_music = _load_looping_stream("res://assets/audio/music/music_game.ogg")
+	_hurry_music = _load_looping_stream("res://assets/audio/music/music_hurry.ogg")
 	_rng.randomize()
 	_menu.config.load_from(SETTINGS_PATH, [] as Array[String])
 	_menu.config.external_map_dir = GameConfig.ensure_default_map_dir(_menu.config.external_map_dir)
@@ -647,6 +649,8 @@ func _update_hurry() -> void:
 		return
 	if not _hurry_started:
 		_hurry_started = true
+		if _hurry_music != null:
+			_play_music(_hurry_music, -8.0)
 		banner.text = I18n.text("HURRY_UP")
 		banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		banner.anchor_left = 0.0
