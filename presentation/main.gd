@@ -48,8 +48,10 @@ var _vignette: TextureRect
 func _ready() -> void:
 	_setup_audio()
 	add_child(_bgm)
-	_menu_music = _load_looping_stream("res://assets/audio/music/music_menu.ogg")
-	_game_music = _load_looping_stream("res://assets/audio/music/music_game.ogg")
+	var custom_menu := "res://assets/audio/music/music_menu_custom.ogg"
+	var custom_game := "res://assets/audio/music/music_game_custom.ogg"
+	_menu_music = _load_looping_stream(custom_menu if ResourceLoader.exists(custom_menu) else "res://assets/audio/music/music_menu.ogg")
+	_game_music = _load_looping_stream(custom_game if ResourceLoader.exists(custom_game) else "res://assets/audio/music/music_game.ogg")
 	_hurry_music = _load_looping_stream("res://assets/audio/music/music_hurry.ogg")
 	_rng.randomize()
 	_menu.config.load_from(SETTINGS_PATH, [] as Array[String])

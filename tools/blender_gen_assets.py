@@ -3,7 +3,7 @@ Headless Blender Python script for gd-godot-clanbomber.
 Run via: /Applications/Blender.app/Contents/MacOS/Blender --background --python tools/blender_gen_assets.py
 
 Generates:
-  - assets/models/custom_bomb.glb (beveled bomb sphere, brass collar, fuse & glowing spark tip)
+  - assets/models/custom_bomb.glb (compact beveled bomb sphere, brass collar, fuse & spark tip)
 """
 
 import math
@@ -39,23 +39,23 @@ def build_custom_bomb() -> None:
     mat_fuse = create_material("BombFuse", (0.65, 0.52, 0.35, 1.0), metallic=0.05, roughness=0.85)
     mat_spark = create_material("BombSpark", (1.0, 0.45, 0.08, 1.0), metallic=0.0, roughness=0.2, emission=(1.0, 0.45, 0.08, 1.0))
 
-    # Main Bomb Sphere
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=0.35, location=(0, 0, 0.35))
+    # Compact Bomb Sphere (radius 0.21 so it never hides players in a 1x1 cell)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=0.21, location=(0, 0, 0.21))
     body = bpy.context.active_object
     body.data.materials.append(mat_iron)
 
     # Brass Fuse Collar
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.11, depth=0.10, location=(0, 0, 0.69))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.07, depth=0.06, location=(0, 0, 0.41))
     collar = bpy.context.active_object
     collar.data.materials.append(mat_brass)
 
     # Angled Fuse
-    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.03, depth=0.22, location=(0.05, 0, 0.80), rotation=(0, math.radians(24), 0))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.02, depth=0.13, location=(0.03, 0, 0.48), rotation=(0, math.radians(24), 0))
     fuse = bpy.context.active_object
     fuse.data.materials.append(mat_fuse)
 
     # Glowing Spark Tip
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.06, location=(0.10, 0, 0.90))
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.038, location=(0.06, 0, 0.54))
     spark = bpy.context.active_object
     spark.data.materials.append(mat_spark)
 
