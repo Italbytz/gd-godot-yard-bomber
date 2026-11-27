@@ -60,6 +60,9 @@ var _map_order_btn: Button
 var _map_dir_dialog: FileDialog
 var _match_pts_btn: Button
 var _match_time_btn: Button
+var _match_pos_btn: Button
+var _match_shake_btn: Button
+var _help_lbl: Label
 var _lb_lbl: Label
 var _ais: Dictionary = {}
 var _bgm := AudioStreamPlayer.new()
@@ -1033,7 +1036,7 @@ func _build_couch_ui() -> void:
 	_shell.match_box.add_child(_match_pts_btn)
 
 	_match_time_btn = Button.new()
-	_match_time_btn.custom_minimum_size = Vector2(360, 48)
+	_match_time_btn.custom_minimum_size = Vector2(360, 44)
 	_match_time_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_match_time_btn.pressed.connect(func() -> void:
 		var times := [60, 90, 120, 180]
@@ -1043,7 +1046,47 @@ func _build_couch_ui() -> void:
 		_refresh_couch_shell()
 	)
 	_shell.match_box.add_child(_match_time_btn)
-	_shell.wire_subpage_focus(CouchMenuShell.Page.MATCH, [_match_pts_btn, _match_time_btn])
+
+	_match_pos_btn = Button.new()
+	_match_pos_btn.custom_minimum_size = Vector2(360, 44)
+	_match_pos_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_match_pos_btn.pressed.connect(func() -> void:
+		_menu.config.random_positions = not _menu.config.random_positions
+		_menu.config.save_to(SETTINGS_PATH)
+		_refresh_couch_shell()
+	)
+	_shell.match_box.add_child(_match_pos_btn)
+
+	_match_shake_btn = Button.new()
+	_match_shake_btn.custom_minimum_size = Vector2(360, 44)
+	_match_shake_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_match_shake_btn.pressed.connect(func() -> void:
+		_menu.config.screen_shake = (_menu.config.screen_shake + 1) % GameConfig.SHAKE_LEVELS.size()
+		_menu.config.save_to(SETTINGS_PATH)
+		_apply_audio_config()
+		_refresh_couch_shell()
+	)
+	_shell.match_box.add_child(_match_shake_btn)
+
+	var help_btn := Button.new()
+	help_btn.text = "❓ HILFE: EXTRAS & FELDER"
+	help_btn.custom_minimum_size = Vector2(360, 40)
+	help_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	help_btn.pressed.connect(func() -> void:
+		if _help_lbl:
+			_help_lbl.visible = not _help_lbl.visible
+	)
+	_shell.match_box.add_child(help_btn)
+
+	_help_lbl = Label.new()
+	_help_lbl.visible = false
+	_help_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_help_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_help_lbl.add_theme_font_size_override("font_size", 13)
+	_help_lbl.text = "Extras: Bombe (+1), Flamme (+Reichweite), Skate (+Tempo), Kick (Treten), Handschuh (Werfen)\nFelder: Eis (Rutschig), Pfeile (Förderband), Löcher (Tödlich), Fallen (Teleport/Bombe)"
+	_shell.match_box.add_child(_help_lbl)
+
+	_shell.wire_subpage_focus(CouchMenuShell.Page.MATCH, [_match_pts_btn, _match_time_btn, _match_pos_btn, _match_shake_btn, help_btn])
 
 	# Subpage: EXTRA (Bestenliste)
 	_shell.enable_extra_page("🏆 BESTENLISTE")
@@ -1197,4 +1240,8 @@ func _refresh_couch_shell() -> void:
 		_match_pts_btn.text = "PUNKTE ZUM SIEG: %d" % _menu.config.points_to_win
 	if _match_time_btn:
 		_match_time_btn.text = "RUNDENZEIT: %d s" % _menu.config.round_time_s
+	if _match_pos_btn:
+		_match_pos_btn.text = "ZUFÄLLIGE STARTPLÄTZE: %s" % ("AN" if _menu.config.random_positions else "AUS")
+	if _match_shake_btn:
+		_match_shake_btn.text = "SCREEN-SHAKE: %s" % GameConfig.SHAKE_LEVELS[_menu.config.screen_shake]
 	_shell.set_summary("%d Mensch(en) + %d KI-Bot(s)   •   Punkte: %d   •   %d s" % [humans, bots, _menu.config.points_to_win, _menu.config.round_time_s])
