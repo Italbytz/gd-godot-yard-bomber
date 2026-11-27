@@ -17,6 +17,7 @@ const ClanBomberTouchOverlay = preload("res://presentation/clanbomber_touch_over
 const CouchNav = preload("res://addons/couch_ui/couch_nav.gd")
 const CouchTheme = preload("res://addons/couch_ui/couch_theme.gd")
 const CouchDefaults = preload("res://addons/couch_ui/couch_defaults.gd")
+const CouchLeaderboard = preload("res://addons/couch_ui/couch_leaderboard.gd")
 const PlayerInputSlot = preload("res://addons/multiplayer_input/player_slot.gd")
 
 @onready var view3d: ArenaView3D = $ArenaView3D
@@ -40,6 +41,7 @@ var _hurry_beep_at := 0
 var _hurry_threshold_ms := HURRY_LIMIT_MS
 var _continue_unlock_at := 0
 var _menu := GameMenu.new()
+var _couch_lb := CouchLeaderboard.new("clanbomber")
 var _ais: Dictionary = {}
 var _bgm := AudioStreamPlayer.new()
 var _menu_music: AudioStream
@@ -249,6 +251,15 @@ func _player_name(id: int) -> String:
 # Reihe nach laut Menü), sonst dieselbe Karte neu.
 func _load_map(advance: bool) -> void:
 	if _match.state == SimMatch.State.MATCH_OVER:
+		var active_h: Array[String] = []
+		var winners_h: Array[String] = []
+		for slot in GameConfig.SLOT_COUNT:
+			if _menu.config.controllers[slot] != GameConfig.Controller.OFF and _menu.config.controllers[slot] != GameConfig.Controller.AI:
+				var pname := _menu.config.name_of(slot)
+				active_h.append(pname)
+				if _match.match_winner == slot + 1:
+					winners_h.append(pname)
+		_couch_lb.record_match(active_h, winners_h, true)
 		_match.reset()
 	_match.start_next_round()
 	_scoreboard.visible = false
@@ -743,6 +754,15 @@ func _check_round_end() -> void:
 	banner.text = ""
 	_continue_unlock_at = Time.get_ticks_msec() + CONTINUE_LOCK_MS
 	if _match.state == SimMatch.State.MATCH_OVER:
+		var active_h: Array[String] = []
+		var winners_h: Array[String] = []
+		for slot in GameConfig.SLOT_COUNT:
+			if _menu.config.controllers[slot] != GameConfig.Controller.OFF and _menu.config.controllers[slot] != GameConfig.Controller.AI:
+				var pname := _menu.config.name_of(slot)
+				active_h.append(pname)
+				if _match.match_winner == slot + 1:
+					winners_h.append(pname)
+		_couch_lb.record_match(active_h, winners_h, true)
 		sfx.play("voice/you_win")
 	elif _match.last_winners.is_empty():
 		sfx.play("voice/its_a_tie")
