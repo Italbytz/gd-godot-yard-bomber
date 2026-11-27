@@ -39,23 +39,23 @@ def build_custom_bomb() -> None:
     mat_fuse = create_material("BombFuse", (0.65, 0.52, 0.35, 1.0), metallic=0.05, roughness=0.85)
     mat_spark = create_material("BombSpark", (1.0, 0.45, 0.08, 1.0), metallic=0.0, roughness=0.2, emission=(1.0, 0.45, 0.08, 1.0))
 
-    # Compact Bomb Sphere (radius 0.21 so it never hides players in a 1x1 cell)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=0.21, location=(0, 0, 0.21))
+    # Chunky Bomb Sphere (radius 0.32 for clear visibility without swallowing the player)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=0.32, location=(0, 0, 0.32))
     body = bpy.context.active_object
     body.data.materials.append(mat_iron)
 
     # Brass Fuse Collar
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.07, depth=0.06, location=(0, 0, 0.41))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.10, depth=0.08, location=(0, 0, 0.62))
     collar = bpy.context.active_object
     collar.data.materials.append(mat_brass)
 
     # Angled Fuse
-    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.02, depth=0.13, location=(0.03, 0, 0.48), rotation=(0, math.radians(24), 0))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.028, depth=0.16, location=(0.04, 0, 0.72), rotation=(0, math.radians(24), 0))
     fuse = bpy.context.active_object
     fuse.data.materials.append(mat_fuse)
 
     # Glowing Spark Tip
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.038, location=(0.06, 0, 0.54))
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.052, location=(0.08, 0, 0.80))
     spark = bpy.context.active_object
     spark.data.materials.append(mat_spark)
 

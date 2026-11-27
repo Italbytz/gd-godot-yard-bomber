@@ -107,67 +107,81 @@ def generate_clanbomber_music() -> None:
     bar_len = tpq * 4
     s16 = tpq // 4
 
-    # 1. Menu Theme: Playful Celtic-Party Groove (112 BPM, 4 bars, G-major / E-minor)
+    # 1. Menu Theme: "Fuse & Ignition" — Dramatic tactical countdown (116 BPM, 4 bars, D minor)
     ev_m = [
-        (0, b"\xFF\x51\x03" + struct.pack(">I", int(60_000_000 / 112))[1:]),
-        (0, bytes([0xC0, 73])), (0, bytes([0xC1, 32])), (0, bytes([0xC2, 21])),  # Flute, Acoustic Bass, Accordion
-        (0, bytes([0xB0, 91, 85])), (0, bytes([0xB2, 91, 75])), (0, bytes([0xB9, 91, 50])),
+        (0, b"\xFF\x51\x03" + struct.pack(">I", int(60_000_000 / 116))[1:]),
+        (0, bytes([0xC0, 61])), (0, bytes([0xC1, 38])), (0, bytes([0xC2, 45])), (0, bytes([0xC3, 49])),  # Brass, Synth Bass, Pizzicato, Dark Strings
+        (0, bytes([0xB0, 91, 90])), (0, bytes([0xB2, 91, 65])), (0, bytes([0xB3, 91, 95])), (0, bytes([0xB9, 91, 55])),
     ]
-    m_bars = [(43, [55, 59, 62]), (36, [48, 52, 55]), (38, [50, 54, 57]), (43, [55, 59, 62])]
-    m_mel = [(0, 79, 2), (2, 78, 2), (4, 79, 2), (6, 74, 2), (8, 76, 4), (12, 74, 4)]
+    m_bars = [(38, [50, 53, 57]), (34, [46, 50, 53]), (31, [43, 46, 50]), (33, [45, 49, 52])]  # Dm - Bb - Gm - A7
+    m_brass = [(0, 2, 108), (6, 2, 100), (12, 4, 112)]
     for lp in range(2):
         off = lp * 4 * bar_len
         for bi, (root, chd) in enumerate(m_bars):
             t0 = off + bi * bar_len
-            for s in [0, 4, 8, 12]:
-                _add_note(ev_m, 1, root + (12 if s in (4, 12) else 0), 104, t0 + s * s16, s16 * 3)
-            for s in [2, 6, 10, 14]:
-                for p in chd:
-                    _add_note(ev_m, 2, p, 72, t0 + s * s16, s16 * 2)
-            for s, p, d in m_mel:
-                _add_note(ev_m, 0, p - (2 if bi == 2 else 0), 102, t0 + s * s16, d * s16 - 15)
+            # Dark sustained string chord
+            for p in chd:
+                _add_note(ev_m, 3, p + 12, 74, t0, bar_len - 20)
+            # Pulsing bass ostinato
+            for s in range(0, 16, 2):
+                _add_note(ev_m, 1, root + (12 if s % 4 == 2 else 0), 106 if s % 4 == 0 else 82, t0 + s * s16, s16 + 10)
+            # Ticking pizzicato countdown motif
             for s in range(16):
-                if s in (0, 8):
-                    _add_note(ev_m, 9, 36, 110, t0 + s * s16, s16)
+                p = chd[s % len(chd)] + (12 if s % 4 == 0 else 0)
+                _add_note(ev_m, 2, p, 84 if s % 2 == 0 else 64, t0 + s * s16, s16 - 10)
+            # Dramatic brass stabs
+            for s, d, vel in m_brass:
+                for p in chd:
+                    _add_note(ev_m, 0, p + 12, vel, t0 + s * s16, d * s16 - 15)
+            # Ticking bomb percussion
+            for s in range(16):
+                st = t0 + s * s16
+                if s in (0, 6, 8):
+                    _add_note(ev_m, 9, 36, 114, st, s16 * 2)
                 if s in (4, 12):
-                    _add_note(ev_m, 9, 38, 96, t0 + s * s16, s16)
-                _add_note(ev_m, 9, 54 if s % 2 == 0 else 42, 74, t0 + s * s16, s16 // 2)  # Tambourine + Hat
-    _render_midi_loop("music_menu_custom", 112, 4, ev_m, sf2, tpq)
+                    _add_note(ev_m, 9, 38, 102, st, s16 * 2)
+                _add_note(ev_m, 9, 37 if s % 4 == 0 else 42, 84 if s % 2 == 0 else 60, st, s16 // 2)
+    _render_midi_loop("music_menu_custom", 116, 4, ev_m, sf2, tpq)
 
-    # 2. Match Theme: Energetic Highland-Party Bomberman Groove (134 BPM, 8 bars)
+    # 2. Match Theme: "Detonation Protocol" — Dramatic Bomb-Battle Action (138 BPM, 8 bars, E minor)
     ev_g = [
-        (0, b"\xFF\x51\x03" + struct.pack(">I", int(60_000_000 / 134))[1:]),
-        (0, bytes([0xC0, 109])), (0, bytes([0xC1, 38])), (0, bytes([0xC2, 62])),  # Bagpipe/Synth Lead, Synth Bass, Brass
-        (0, bytes([0xB0, 91, 80])), (0, bytes([0xB2, 91, 70])), (0, bytes([0xB9, 91, 55])),
+        (0, b"\xFF\x51\x03" + struct.pack(">I", int(60_000_000 / 138))[1:]),
+        (0, bytes([0xC0, 81])), (0, bytes([0xC1, 38])), (0, bytes([0xC2, 61])), (0, bytes([0xC3, 49])),  # Saw Lead, Synth Bass, Brass Section, Strings
+        (0, bytes([0xB0, 91, 80])), (0, bytes([0xB2, 91, 85])), (0, bytes([0xB3, 91, 80])), (0, bytes([0xB9, 91, 60])),
     ]
     g_bars = [
-        (43, [55, 59, 62]), (41, [53, 57, 60]), (36, [48, 52, 55]), (38, [50, 54, 57]),
-        (43, [55, 59, 62]), (41, [53, 57, 60]), (38, [50, 54, 57]), (43, [55, 59, 62]),
+        (40, [52, 55, 59]), (36, [48, 52, 55]), (38, [50, 54, 57]), (35, [47, 51, 54]),  # Em - C - D - B7
+        (40, [52, 55, 59]), (43, [55, 59, 62]), (33, [45, 48, 52]), (35, [47, 51, 54]),  # Em - G - Am - B7
     ]
+    g_lead = [(0, 0, 3), (3, 1, 3), (6, 2, 2), (8, 0, 2), (10, 2, 2), (12, 1, 4)]
     for lp in range(2):
         off = lp * 8 * bar_len
         for bi, (root, chd) in enumerate(g_bars):
             t0 = off + bi * bar_len
+            if bi in (0, 4):
+                _add_note(ev_g, 9, 49, 108, t0, bar_len)  # Crash on section start
+            for p in chd:
+                _add_note(ev_g, 3, p + 12, 68, t0, bar_len - 20)
             for s in range(16):
                 st = t0 + s * s16
-                if s % 2 == 0:
-                    _add_note(ev_g, 1, root + (12 if s % 4 == 2 else 0), 110 if s % 4 == 0 else 86, st, s16 - 10)
-                if s % 4 == 0:
+                _add_note(ev_g, 1, root + (12 if s % 4 == 2 else 0), 114 if s % 4 == 0 else 86, st, s16 - 10)
+                if s in (0, 6, 8, 10):
                     _add_note(ev_g, 9, 36, 120, st, s16 * 2)
                 if s in (4, 12):
-                    _add_note(ev_g, 9, 38, 114, st, s16 * 2)
-                _add_note(ev_g, 9, 46 if s % 4 == 2 else 42, 78, st, s16 // 2)
+                    _add_note(ev_g, 9, 38, 116, st, s16 * 2)
+                _add_note(ev_g, 9, 46 if s % 4 == 2 else 42, 80 if s % 2 == 0 else 58, st, s16 // 2)
+            # Dramatic brass stabs
             for s in [0, 6, 12]:
                 for p in chd:
-                    _add_note(ev_g, 2, p, 84, t0 + s * s16, s16 * 2)
-            # Bouncy party lead hook
-            hook = [(0, chd[2] + 12, 3), (3, chd[1] + 12, 3), (6, chd[2] + 12, 2), (8, chd[0] + 24, 4), (12, chd[1] + 12, 4)]
-            for s, p, d in hook:
-                _add_note(ev_g, 0, p, 98, t0 + s * s16, d * s16 - 15)
-    _render_midi_loop("music_game_custom", 134, 8, ev_g, sf2, tpq)
+                    _add_note(ev_g, 2, p + 12, 96, t0 + s * s16, s16 * 2)
+            # Urgent minor-key battle motif
+            for s, idx, d in g_lead:
+                oct_up = 24 if (bi % 2 == 1 and s >= 8) else 12
+                _add_note(ev_g, 0, chd[idx] + oct_up, 102, t0 + s * s16, d * s16 - 15)
+    _render_midi_loop("music_game_custom", 138, 8, ev_g, sf2, tpq)
 
-    # 3. Hurry-Up Theme (148 BPM, 4 bars)
-    bpm = 148
+    # 3. Hurry-Up Theme: "Critical Fuse" (154 BPM, 4 bars, D minor escalating)
+    bpm = 154
     ev_h = [
         (0, b"\xFF\x51\x03" + struct.pack(">I", int(60_000_000 / bpm))[1:]),
         (0, bytes([0xC0, 81])), (0, bytes([0xC1, 38])), (0, bytes([0xC2, 62])),
@@ -180,17 +194,17 @@ def generate_clanbomber_music() -> None:
             t0 = off + bi * bar_len
             for s in range(16):
                 st = t0 + s * s16
-                _add_note(ev_h, 1, root + (12 if s % 2 == 1 else 0), 112 if s % 4 == 0 else 86, st, s16 - 10)
+                _add_note(ev_h, 1, root + (12 if s % 2 == 1 else 0), 114 if s % 4 == 0 else 88, st, s16 - 10)
                 if s % 4 == 0:
                     _add_note(ev_h, 9, 36, 122, st, s16 * 2)
                 if s in (4, 12):
                     _add_note(ev_h, 9, 38, 118, st, s16 * 2)
-                _add_note(ev_h, 9, 42, 82 if s % 2 == 0 else 58, st, s16 // 2)
+                _add_note(ev_h, 9, 42, 84 if s % 2 == 0 else 60, st, s16 // 2)
             for s in [0, 3, 6, 8, 11, 14]:
-                _add_note(ev_h, 0, chd[s % len(chd)] + 12, 108, t0 + s * s16, s16 * 2)
+                _add_note(ev_h, 0, chd[s % len(chd)] + 12, 110, t0 + s * s16, s16 * 2)
             for s in [0, 6, 12]:
                 for p in chd:
-                    _add_note(ev_h, 2, p, 92, t0 + s * s16, s16 * 2)
+                    _add_note(ev_h, 2, p, 94, t0 + s * s16, s16 * 2)
     _render_midi_loop("music_hurry", bpm, 4, ev_h, sf2, tpq)
 
 

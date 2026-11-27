@@ -566,7 +566,7 @@ func _sync_bombs() -> void:
 			lift = 0.8
 		var pulse := 1.0 + 0.08 * sin(bomb.timer_ms * 0.02)
 		var age_ms: float = float(SimConstants.BOMB_COUNTDOWN_MS - bomb.timer_ms)
-		var scale_vec := Vector3.ONE * 1.15 * pulse
+		var scale_vec := Vector3.ONE * 1.20 * pulse
 		if age_ms >= 0.0 and age_ms < 180.0:
 			var t := age_ms / 180.0
 			var squash := exp(-4.0 * t) * cos(t * PI * 2.5)
