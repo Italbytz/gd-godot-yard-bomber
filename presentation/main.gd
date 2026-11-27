@@ -18,6 +18,11 @@ const CouchNav = preload("res://addons/couch_ui/couch_nav.gd")
 const CouchTheme = preload("res://addons/couch_ui/couch_theme.gd")
 const CouchDefaults = preload("res://addons/couch_ui/couch_defaults.gd")
 const CouchLeaderboard = preload("res://addons/couch_ui/couch_leaderboard.gd")
+const CouchMenuShell = preload("res://addons/couch_ui/couch_menu_shell.gd")
+const CouchPlayerCard = preload("res://addons/couch_ui/couch_player_card.gd")
+const CouchPauseOverlay = preload("res://addons/couch_ui/couch_pause_overlay.gd")
+const CouchMatchOverOverlay = preload("res://addons/couch_ui/couch_match_over_overlay.gd")
+const CouchNameModal = preload("res://addons/couch_ui/couch_name_modal.gd")
 const PlayerInputSlot = preload("res://addons/multiplayer_input/player_slot.gd")
 
 @onready var view3d: ArenaView3D = $ArenaView3D
@@ -42,6 +47,18 @@ var _hurry_threshold_ms := HURRY_LIMIT_MS
 var _continue_unlock_at := 0
 var _menu := GameMenu.new()
 var _couch_lb := CouchLeaderboard.new("clanbomber")
+var _shell: CouchMenuShell
+var _pause_overlay: CouchPauseOverlay
+var _match_over_overlay: CouchMatchOverOverlay
+var _name_modal: CouchNameModal
+var _slot_cards: Array[CouchPlayerCard] = []
+var _map_idx: int = 0
+var _map_name_lbl: Label
+var _map_thumb_rect: TextureRect
+var _map_order_btn: Button
+var _match_pts_btn: Button
+var _match_time_btn: Button
+var _lb_lbl: Label
 var _ais: Dictionary = {}
 var _bgm := AudioStreamPlayer.new()
 var _menu_music: AudioStream
@@ -65,11 +82,11 @@ func _ready() -> void:
 		var slot_defaults := CouchDefaults.detect_slot_modes(4)
 		for i in range(4):
 			if slot_defaults[i]["kind"] == "gamepad":
-				_menu.config.controllers[i] = GameConfig.Controller.PAD_1 + int(slot_defaults[i]["device"])
+				_menu.config.slots[i] = GameConfig.Controller.PAD_1 + int(slot_defaults[i]["device"])
 			elif slot_defaults[i]["kind"] == "keyboard":
-				_menu.config.controllers[i] = GameConfig.Controller.KEYBOARD_1
+				_menu.config.slots[i] = GameConfig.Controller.KEYBOARD_1
 			else:
-				_menu.config.controllers[i] = GameConfig.Controller.AI
+				_menu.config.slots[i] = GameConfig.Controller.AI
 	_menu.config.external_map_dir = GameConfig.ensure_default_map_dir(_menu.config.external_map_dir)
 	_menu.config.save_to(SETTINGS_PATH)
 	_rebuild_catalog()
@@ -77,6 +94,7 @@ func _ready() -> void:
 	var shared_theme := CouchTheme.build()
 	_scoreboard.theme = shared_theme
 	_menu.theme = shared_theme
+	_menu.visible = false
 	$UI.add_child(_scoreboard)
 	$UI.add_child(_menu)
 	_touch_overlay = ClanBomberTouchOverlay.new()
@@ -84,6 +102,7 @@ func _ready() -> void:
 	_touch_overlay.bomb_pressed.connect(_on_touch_bomb)
 	_touch_overlay.pause_pressed.connect(_on_touch_pause)
 	$UI.add_child(_touch_overlay)
+	_build_couch_ui()
 	_menu.start_requested.connect(_start_match)
 	_menu.resume_requested.connect(_resume_game)
 	_menu.quit_requested.connect(_quit_game)
@@ -196,6 +215,11 @@ func _play_music(stream: AudioStream, volume_db := -8.0) -> void:
 func _open_menu() -> void:
 	if _touch_overlay:
 		_touch_overlay.set_gameplay_active(false)
+	if _pause_overlay:
+		_pause_overlay.visible = false
+		get_tree().paused = false
+	if _match_over_overlay:
+		_match_over_overlay.visible = false
 	Engine.time_scale = 1.0
 	if view3d != null and view3d.effects != null:
 		view3d.effects.cancel_hitstop()
@@ -204,10 +228,15 @@ func _open_menu() -> void:
 	_stop_all_rumble()
 	_menu.is_game_active = (_world != null and not _round_over and not _scoreboard.visible)
 	_play_music(_menu_music, -8.0)
-	_menu.open()
+	_refresh_couch_shell()
+	if _shell:
+		_shell.visible = true
+		_shell.show_page(CouchMenuShell.Page.MAIN)
 
 
 func _resume_game() -> void:
+	if _shell:
+		_shell.visible = false
 	if _touch_overlay:
 		_touch_overlay.set_gameplay_active(true)
 	Engine.time_scale = 1.0
@@ -218,11 +247,13 @@ func _resume_game() -> void:
 
 
 func _on_touch_pause() -> void:
-	if _menu.visible:
-		_menu.close()
-		_resume_game()
-	elif _world != null and not _round_over and not _scoreboard.visible:
-		_open_menu()
+	if _pause_overlay and _pause_overlay.visible:
+		_pause_overlay.close()
+	elif _world != null and not _round_over and not _scoreboard.visible and (_shell == null or not _shell.visible):
+		if _pause_overlay:
+			_pause_overlay.open()
+		else:
+			_open_menu()
 
 
 func _quit_game() -> void:
@@ -253,13 +284,23 @@ func _load_map(advance: bool) -> void:
 	if _match.state == SimMatch.State.MATCH_OVER:
 		var active_h: Array[String] = []
 		var winners_h: Array[String] = []
+		var winner_name := ""
 		for slot in GameConfig.SLOT_COUNT:
-			if _menu.config.controllers[slot] != GameConfig.Controller.OFF and _menu.config.controllers[slot] != GameConfig.Controller.AI:
+			if _menu.config.slots[slot] != GameConfig.Controller.OFF and _menu.config.slots[slot] != GameConfig.Controller.AI:
 				var pname := _menu.config.name_of(slot)
 				active_h.append(pname)
 				if _match.match_winner == slot + 1:
 					winners_h.append(pname)
+					winner_name = pname
+		if winner_name == "" and _match.match_winner > 0:
+			winner_name = _menu.config.name_of(_match.match_winner - 1)
 		_couch_lb.record_match(active_h, winners_h, true)
+		if _lb_lbl:
+			_lb_lbl.text = _couch_lb.format_table("Siege")
+		if _match_over_overlay:
+			var wtxt := "🏆 SIEGER: %s 🏆" % winner_name if winner_name != "" else "🏆 MATCH VORBEI 🏆"
+			_match_over_overlay.open(wtxt, "", "▶ REMATCH")
+			return
 		_match.reset()
 	_match.start_next_round()
 	_scoreboard.visible = false
@@ -330,7 +371,7 @@ func _try_load_map(map_name: String) -> bool:
 
 
 func _physics_process(delta: float) -> void:
-	if _world == null or _scoreboard.visible or _menu.visible:
+	if _world == null or _scoreboard.visible or _menu.visible or (_shell != null and _shell.visible) or (_pause_overlay != null and _pause_overlay.visible) or (_match_over_overlay != null and _match_over_overlay.visible):
 		return
 	if _intro:
 		if view3d.is_intro_running():
@@ -368,21 +409,31 @@ func _input(event: InputEvent) -> void:
 			is_cancel = true
 
 	if is_cancel or event.is_action_pressed("ui_cancel"):
+		if _name_modal and _name_modal.visible:
+			return
+		if _pause_overlay and _pause_overlay.visible:
+			return
+		if _match_over_overlay and _match_over_overlay.visible:
+			return
 		if _scoreboard.visible:
 			_scoreboard.visible = false
 			_open_menu()
 			get_viewport().set_input_as_handled()
 			return
-		if _menu.visible:
-			if not _menu.back():
-				if _menu.is_game_active:
-					_menu.resume()
-				else:
-					_quit_game()
+		if _shell and _shell.visible:
+			if _shell.current_page != CouchMenuShell.Page.MAIN:
+				_shell.show_page(CouchMenuShell.Page.MAIN)
+			elif _menu.is_game_active:
+				_resume_game()
 			get_viewport().set_input_as_handled()
 			return
 		if _world != null:
-			_open_menu()
+			if _touch_overlay:
+				_touch_overlay.set_gameplay_active(false)
+			if _pause_overlay:
+				_pause_overlay.open()
+			else:
+				_open_menu()
 			get_viewport().set_input_as_handled()
 			return
 
@@ -390,6 +441,8 @@ func _input(event: InputEvent) -> void:
 		_handle_scoreboard_input(event)
 		return
 
+	if (_shell != null and _shell.visible) or (_pause_overlay != null and _pause_overlay.visible) or (_match_over_overlay != null and _match_over_overlay.visible):
+		return
 	if _menu.visible:
 		if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A:
 			if CouchNav.activate_focused(get_viewport()):
@@ -494,6 +547,14 @@ func _continue_after_scoreboard() -> void:
 # Neues Match mit den Menüeinstellungen; die Karten laufen nach der Kartenauswahl (zufällig oder der Reihe nach),
 # nach jeder Runde folgt die nächste.
 func _start_match() -> void:
+	if _shell:
+		_shell.visible = false
+	if _pause_overlay:
+		_pause_overlay.visible = false
+		get_tree().paused = false
+	if _match_over_overlay:
+		_match_over_overlay.visible = false
+	_scoreboard.visible = false
 	if _touch_overlay:
 		_touch_overlay.set_gameplay_active(true)
 	Engine.time_scale = 1.0
@@ -756,13 +817,23 @@ func _check_round_end() -> void:
 	if _match.state == SimMatch.State.MATCH_OVER:
 		var active_h: Array[String] = []
 		var winners_h: Array[String] = []
+		var winner_name := ""
 		for slot in GameConfig.SLOT_COUNT:
-			if _menu.config.controllers[slot] != GameConfig.Controller.OFF and _menu.config.controllers[slot] != GameConfig.Controller.AI:
+			if _menu.config.slots[slot] != GameConfig.Controller.OFF and _menu.config.slots[slot] != GameConfig.Controller.AI:
 				var pname := _menu.config.name_of(slot)
 				active_h.append(pname)
 				if _match.match_winner == slot + 1:
 					winners_h.append(pname)
+					winner_name = pname
+		if winner_name == "" and _match.match_winner > 0:
+			winner_name = _menu.config.name_of(_match.match_winner - 1)
 		_couch_lb.record_match(active_h, winners_h, true)
+		if _lb_lbl:
+			_lb_lbl.text = _couch_lb.format_table("Siege")
+		if _match_over_overlay:
+			var wtxt := "🏆 SIEGER: %s 🏆" % winner_name if winner_name != "" else "🏆 MATCH VORBEI 🏆"
+			_match_over_overlay.open(wtxt, "", "▶ REMATCH")
+			return
 		sfx.play("voice/you_win")
 	elif _match.last_winners.is_empty():
 		sfx.play("voice/its_a_tie")
@@ -788,3 +859,272 @@ func _debug_spawn_extras() -> void:
 		if not _world.board.is_blocking(target) and type < 8:
 			_world.extras[target] = type
 		type += 1
+
+
+func _build_couch_ui() -> void:
+	_shell = CouchMenuShell.new("CLANBOMBER", "Explosive Couch-Multiplayer Arena")
+	_shell.start_requested.connect(_start_match)
+	_shell.master_volume_changed.connect(func(v: float) -> void:
+		AudioServer.set_bus_volume_db(0, -80.0 if v <= 0.001 else linear_to_db(v))
+	)
+	_shell.music_volume_changed.connect(func(v: float) -> void:
+		var mb := AudioServer.get_bus_index(&"Music")
+		if mb >= 0:
+			AudioServer.set_bus_mute(mb, v <= 0.001)
+			AudioServer.set_bus_volume_db(mb, -80.0 if v <= 0.001 else linear_to_db(v))
+	)
+	_shell.sfx_volume_changed.connect(func(v: float) -> void:
+		var sb := AudioServer.get_bus_index(&"SFX")
+		if sb >= 0:
+			AudioServer.set_bus_mute(sb, v <= 0.001)
+			AudioServer.set_bus_volume_db(sb, -80.0 if v <= 0.001 else linear_to_db(v))
+	)
+	_shell.touch_toggled.connect(func() -> void:
+		if _touch_overlay:
+			_touch_overlay.toggle_touch_overlay()
+	)
+	$UI.add_child(_shell)
+
+	# Subpage: PLAYERS (4 CouchPlayerCards mit Name, Team, Steuerung)
+	_slot_cards.clear()
+	var cards_row := HBoxContainer.new()
+	cards_row.add_theme_constant_override("separation", 14)
+	cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cards_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_shell.players_box.add_child(cards_row)
+	for i in range(4):
+		var pcol: Color = ArenaView3D.PLAYER_COLORS[i]
+		var card := CouchPlayerCard.new(i, pcol, true)
+		card.custom_minimum_size = Vector2(205, 310)
+		card.name_clicked.connect(func(idx: int) -> void:
+			if _name_modal:
+				_name_modal.open(idx, _menu.config.name_of(idx), _couch_lb.data.get("recent_names", []))
+		)
+		card.team_toggled.connect(_cycle_clan_team)
+		card.control_cycled.connect(_cycle_clan_ctrl)
+		cards_row.add_child(card)
+		card.set_title("SPIELER %d" % (i + 1), pcol)
+		_slot_cards.append(card)
+
+	var detect_btn := Button.new()
+	detect_btn.text = "🎮 CONTROLLER ERKENNEN"
+	detect_btn.custom_minimum_size = Vector2(320, 40)
+	detect_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	detect_btn.pressed.connect(_apply_clan_defaults)
+	_shell.players_box.add_child(detect_btn)
+
+	# Subpage: ARENA (Karten)
+	_map_name_lbl = Label.new()
+	_map_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_map_name_lbl.add_theme_font_size_override("font_size", 24)
+	_map_name_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	_shell.arena_box.add_child(_map_name_lbl)
+
+	_map_thumb_rect = TextureRect.new()
+	_map_thumb_rect.custom_minimum_size = Vector2(204, 156)
+	_map_thumb_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_map_thumb_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_shell.arena_box.add_child(_map_thumb_rect)
+
+	var next_map_btn := Button.new()
+	next_map_btn.text = "NÄCHSTE KARTE"
+	next_map_btn.custom_minimum_size = Vector2(320, 44)
+	next_map_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	next_map_btn.pressed.connect(func() -> void:
+		if not _catalog.names.is_empty():
+			_map_idx = (_map_idx + 1) % _catalog.names.size()
+			_menu.config.map_pool = [_catalog.names[_map_idx]]
+			_menu.config.save_to(SETTINGS_PATH)
+			_refresh_couch_shell()
+	)
+	_shell.arena_box.add_child(next_map_btn)
+
+	_map_order_btn = Button.new()
+	_map_order_btn.custom_minimum_size = Vector2(320, 44)
+	_map_order_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_map_order_btn.pressed.connect(func() -> void:
+		_menu.config.random_order = not _menu.config.random_order
+		if _menu.config.random_order:
+			_menu.config.map_pool = _catalog.names.duplicate()
+		_menu.config.save_to(SETTINGS_PATH)
+		_refresh_couch_shell()
+	)
+	_shell.arena_box.add_child(_map_order_btn)
+	_shell.wire_subpage_focus(CouchMenuShell.Page.ARENA, [next_map_btn, _map_order_btn])
+
+	# Subpage: MATCH & REGELN
+	_match_pts_btn = Button.new()
+	_match_pts_btn.custom_minimum_size = Vector2(360, 48)
+	_match_pts_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_match_pts_btn.pressed.connect(func() -> void:
+		var opts := [1, 3, 5, 7]
+		var idx := opts.find(_menu.config.points_to_win)
+		_menu.config.points_to_win = opts[(idx + 1) % opts.size()]
+		_menu.config.save_to(SETTINGS_PATH)
+		_refresh_couch_shell()
+	)
+	_shell.match_box.add_child(_match_pts_btn)
+
+	_match_time_btn = Button.new()
+	_match_time_btn.custom_minimum_size = Vector2(360, 48)
+	_match_time_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_match_time_btn.pressed.connect(func() -> void:
+		var times := [60, 90, 120, 180]
+		var idx := times.find(_menu.config.round_time_s)
+		_menu.config.round_time_s = times[(idx + 1) % times.size()]
+		_menu.config.save_to(SETTINGS_PATH)
+		_refresh_couch_shell()
+	)
+	_shell.match_box.add_child(_match_time_btn)
+	_shell.wire_subpage_focus(CouchMenuShell.Page.MATCH, [_match_pts_btn, _match_time_btn])
+
+	# Subpage: EXTRA (Bestenliste)
+	_shell.enable_extra_page("🏆 BESTENLISTE")
+	_lb_lbl = Label.new()
+	_lb_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lb_lbl.add_theme_font_size_override("font_size", 16)
+	_lb_lbl.text = _couch_lb.format_table("Siege")
+	_shell.extra_box.add_child(_lb_lbl)
+	var lb_reset := Button.new()
+	lb_reset.text = "Bestenliste zurücksetzen"
+	lb_reset.custom_minimum_size = Vector2(280, 42)
+	lb_reset.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	lb_reset.pressed.connect(func() -> void:
+		_couch_lb.reset_all()
+		_lb_lbl.text = _couch_lb.format_table("Siege")
+	)
+	_shell.extra_box.add_child(lb_reset)
+	_shell.wire_subpage_focus(CouchMenuShell.Page.EXTRA, [lb_reset])
+
+	# Pause & MatchOver & NameModal
+	_pause_overlay = CouchPauseOverlay.new()
+	_pause_overlay.resumed.connect(_resume_game)
+	_pause_overlay.restarted.connect(_start_match)
+	_pause_overlay.returned_to_lobby.connect(_open_menu)
+	_pause_overlay.master_volume_changed.connect(func(v: float) -> void:
+		AudioServer.set_bus_volume_db(0, -80.0 if v <= 0.001 else linear_to_db(v))
+	)
+	_pause_overlay.music_volume_changed.connect(func(v: float) -> void:
+		var mb := AudioServer.get_bus_index(&"Music")
+		if mb >= 0:
+			AudioServer.set_bus_mute(mb, v <= 0.001)
+			AudioServer.set_bus_volume_db(mb, -80.0 if v <= 0.001 else linear_to_db(v))
+	)
+	_pause_overlay.sfx_volume_changed.connect(func(v: float) -> void:
+		var sb := AudioServer.get_bus_index(&"SFX")
+		if sb >= 0:
+			AudioServer.set_bus_mute(sb, v <= 0.001)
+			AudioServer.set_bus_volume_db(sb, -80.0 if v <= 0.001 else linear_to_db(v))
+	)
+	$UI.add_child(_pause_overlay)
+
+	_match_over_overlay = CouchMatchOverOverlay.new()
+	_match_over_overlay.rematch_pressed.connect(_start_match)
+	_match_over_overlay.lobby_pressed.connect(_open_menu)
+	$UI.add_child(_match_over_overlay)
+
+	_name_modal = CouchNameModal.new()
+	_name_modal.name_confirmed.connect(func(idx: int, new_name: String) -> void:
+		_menu.config.names[idx] = new_name
+		_menu.config.save_to(SETTINGS_PATH)
+		_couch_lb.add_recent_name(new_name)
+		_refresh_couch_shell()
+	)
+	$UI.add_child(_name_modal)
+
+	call_deferred("_wire_clan_players_focus")
+
+
+func _wire_clan_players_focus() -> void:
+	if _slot_cards.is_empty() or _shell == null:
+		return
+	var back_p := _shell.get_back_button(CouchMenuShell.Page.PLAYERS)
+	var name_btns: Array = []
+	var ctrl_btns: Array = []
+	var team_btns: Array = []
+	for c in _slot_cards:
+		name_btns.append(c.name_btn)
+		team_btns.append(c.team_btn)
+		ctrl_btns.append(c.ctrl_btn)
+	CouchNav.wire_row_focus(name_btns, true)
+	CouchNav.wire_row_focus(team_btns, true)
+	CouchNav.wire_row_focus(ctrl_btns, true)
+	for c in _slot_cards:
+		c.name_btn.focus_neighbor_bottom = c.name_btn.get_path_to(c.team_btn)
+		c.team_btn.focus_neighbor_top = c.team_btn.get_path_to(c.name_btn)
+		c.team_btn.focus_neighbor_bottom = c.team_btn.get_path_to(c.ctrl_btn)
+		c.ctrl_btn.focus_neighbor_top = c.ctrl_btn.get_path_to(c.team_btn)
+		if is_instance_valid(back_p):
+			c.name_btn.focus_neighbor_top = c.name_btn.get_path_to(back_p)
+			c.ctrl_btn.focus_neighbor_bottom = c.ctrl_btn.get_path_to(back_p)
+	if is_instance_valid(back_p):
+		back_p.focus_neighbor_top = back_p.get_path_to(_slot_cards[0].ctrl_btn)
+		back_p.focus_neighbor_bottom = back_p.get_path_to(_slot_cards[0].name_btn)
+		_shell._page_first_focus[CouchMenuShell.Page.PLAYERS] = _slot_cards[0].name_btn
+
+
+func _cycle_clan_ctrl(idx: int) -> void:
+	var order := [
+		GameConfig.Controller.KEYBOARD_1,
+		GameConfig.Controller.KEYBOARD_2,
+		GameConfig.Controller.PAD_1,
+		GameConfig.Controller.PAD_2,
+		GameConfig.Controller.AI,
+		GameConfig.Controller.OFF,
+	]
+	var cur: int = _menu.config.slots[idx]
+	var pos := order.find(cur)
+	_menu.config.slots[idx] = order[(pos + 1) % order.size()]
+	_menu.config.save_to(SETTINGS_PATH)
+	_refresh_couch_shell()
+
+
+func _cycle_clan_team(idx: int) -> void:
+	_menu.config.teams[idx] = (_menu.config.teams[idx] + 1) % (GameConfig.TEAM_COUNT + 1)
+	_menu.config.save_to(SETTINGS_PATH)
+	_refresh_couch_shell()
+
+
+func _apply_clan_defaults() -> void:
+	var defs := CouchDefaults.detect_slot_modes(4)
+	for i in range(4):
+		if defs[i]["kind"] == "gamepad":
+			_menu.config.slots[i] = GameConfig.Controller.PAD_1 + int(defs[i]["device"])
+		elif defs[i]["kind"] == "keyboard":
+			_menu.config.slots[i] = GameConfig.Controller.KEYBOARD_1
+		else:
+			_menu.config.slots[i] = GameConfig.Controller.AI
+	_menu.config.save_to(SETTINGS_PATH)
+	_refresh_couch_shell()
+
+
+func _refresh_couch_shell() -> void:
+	if _shell == null:
+		return
+	var humans := 0
+	var bots := 0
+	for i in range(4):
+		var ctrl: int = _menu.config.slots[i]
+		if ctrl == GameConfig.Controller.AI:
+			bots += 1
+		elif ctrl != GameConfig.Controller.OFF:
+			humans += 1
+		if i < _slot_cards.size():
+			var c := _slot_cards[i]
+			c.set_player_name(_menu.config.name_of(i))
+			var t: int = _menu.config.teams[i]
+			c.set_team_text("KEIN TEAM" if t == 0 else "TEAM %s" % GameConfig.TEAM_NAMES[t - 1].to_upper())
+			c.set_status(GameConfig.NAMES.get(ctrl, "Aus"))
+	if _map_name_lbl and not _catalog.names.is_empty():
+		var mname: String = _catalog.names[_map_idx % _catalog.names.size()]
+		_map_name_lbl.text = mname.get_basename()
+		var tpath := "res://assets/textures/map_thumbs/%s.png" % mname.get_basename()
+		if _map_thumb_rect and ResourceLoader.exists(tpath):
+			_map_thumb_rect.texture = load(tpath)
+	if _map_order_btn:
+		_map_order_btn.text = "REIHENFOLGE: ZUFÄLLIG (ALLE)" if _menu.config.random_order else "REIHENFOLGE: GEWÄHLTE KARTE"
+	if _match_pts_btn:
+		_match_pts_btn.text = "PUNKTE ZUM SIEG: %d" % _menu.config.points_to_win
+	if _match_time_btn:
+		_match_time_btn.text = "RUNDENZEIT: %d s" % _menu.config.round_time_s
+	_shell.set_summary("%d Mensch(en) + %d KI-Bot(s)   •   Punkte: %d   •   %d s" % [humans, bots, _menu.config.points_to_win, _menu.config.round_time_s])
