@@ -16,6 +16,7 @@ const HURRY_BEEP_INTERVAL_MS := 900
 const ClanBomberTouchOverlay = preload("res://presentation/clanbomber_touch_overlay.gd")
 const CouchNav = preload("res://addons/couch_ui/couch_nav.gd")
 const CouchTheme = preload("res://addons/couch_ui/couch_theme.gd")
+const CouchDefaults = preload("res://addons/couch_ui/couch_defaults.gd")
 const PlayerInputSlot = preload("res://addons/multiplayer_input/player_slot.gd")
 
 @onready var view3d: ArenaView3D = $ArenaView3D
@@ -56,7 +57,17 @@ func _ready() -> void:
 	_game_music = _load_looping_stream(custom_game if ResourceLoader.exists(custom_game) else "res://assets/audio/music/music_game.ogg")
 	_hurry_music = _load_looping_stream("res://assets/audio/music/music_hurry.ogg")
 	_rng.randomize()
+	var had_settings := FileAccess.file_exists(SETTINGS_PATH)
 	_menu.config.load_from(SETTINGS_PATH, [] as Array[String])
+	if not had_settings:
+		var slot_defaults := CouchDefaults.detect_slot_modes(4)
+		for i in range(4):
+			if slot_defaults[i]["kind"] == "gamepad":
+				_menu.config.controllers[i] = GameConfig.Controller.PAD_1 + int(slot_defaults[i]["device"])
+			elif slot_defaults[i]["kind"] == "keyboard":
+				_menu.config.controllers[i] = GameConfig.Controller.KEYBOARD_1
+			else:
+				_menu.config.controllers[i] = GameConfig.Controller.AI
 	_menu.config.external_map_dir = GameConfig.ensure_default_map_dir(_menu.config.external_map_dir)
 	_menu.config.save_to(SETTINGS_PATH)
 	_rebuild_catalog()
