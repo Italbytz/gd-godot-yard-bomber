@@ -870,7 +870,9 @@ func _debug_spawn_extras() -> void:
 
 func _build_couch_ui() -> void:
 	_shell = ArcadeMenuShell.new("CLANBOMBER")
-	_shell.apply_theme_preset(ArcadeTheme.Preset.NEON_GREEN)
+	_shell.apply_theme_preset(ArcadeTheme.Preset.CRIMSON)
+	if _shell._title_lbl:
+		_shell._title_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.18))
 	_shell.start_requested.connect(_start_match)
 	_shell.master_volume_changed.connect(func(v: float) -> void:
 		AudioServer.set_bus_volume_db(0, -80.0 if v <= 0.001 else linear_to_db(v))
