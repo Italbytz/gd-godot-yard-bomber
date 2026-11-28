@@ -300,8 +300,9 @@ func _load_map(advance: bool) -> void:
 		if winner_name == "" and _match.match_winner > 0:
 			winner_name = _menu.config.name_of(_match.match_winner - 1)
 		_couch_lb.record_match(active_h, winners_h, true)
-		if _lb_lbl:
-			_lb_lbl.text = _couch_lb.format_table("Siege")
+		var lb_box_node := _shell.find_child("LbBox", true, false) as VBoxContainer if _shell else null
+		if lb_box_node:
+			_couch_lb.populate_view(lb_box_node, "Siege")
 		if _match_over_overlay:
 			var wtxt := "🏆 SIEGER: %s 🏆" % winner_name if winner_name != "" else "🏆 MATCH VORBEI 🏆"
 			_match_over_overlay.open(wtxt, "", "▶ REMATCH")
@@ -833,8 +834,9 @@ func _check_round_end() -> void:
 		if winner_name == "" and _match.match_winner > 0:
 			winner_name = _menu.config.name_of(_match.match_winner - 1)
 		_couch_lb.record_match(active_h, winners_h, true)
-		if _lb_lbl:
-			_lb_lbl.text = _couch_lb.format_table("Siege")
+		var lb_box_node := _shell.find_child("LbBox", true, false) as VBoxContainer if _shell else null
+		if lb_box_node:
+			_couch_lb.populate_view(lb_box_node, "Siege")
 		if _match_over_overlay:
 			var wtxt := "🏆 SIEGER: %s 🏆" % winner_name if winner_name != "" else "🏆 MATCH VORBEI 🏆"
 			_match_over_overlay.open(wtxt, "", "▶ REMATCH")
@@ -867,7 +869,8 @@ func _debug_spawn_extras() -> void:
 
 
 func _build_couch_ui() -> void:
-	_shell = ArcadeMenuShell.new("CLANBOMBER", "Explosive Couch-Multiplayer Arena")
+	_shell = ArcadeMenuShell.new("CLANBOMBER")
+	_shell.apply_theme_preset(ArcadeTheme.Preset.NEON_GREEN)
 	_shell.start_requested.connect(_start_match)
 	_shell.master_volume_changed.connect(func(v: float) -> void:
 		AudioServer.set_bus_volume_db(0, -80.0 if v <= 0.001 else linear_to_db(v))
@@ -1089,19 +1092,25 @@ func _build_couch_ui() -> void:
 	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [_match_pts_btn, _match_time_btn, _match_pos_btn, _match_shake_btn, help_btn])
 
 	# Subpage: EXTRA (Bestenliste)
-	_shell.enable_extra_page("🏆 BESTENLISTE")
-	_lb_lbl = Label.new()
-	_lb_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lb_lbl.add_theme_font_size_override("font_size", 16)
-	_lb_lbl.text = _couch_lb.format_table("Siege")
-	_shell.extra_box.add_child(_lb_lbl)
+	_shell.enable_extra_page("BESTENLISTE")
+	var lb_scroll := ScrollContainer.new()
+	lb_scroll.custom_minimum_size = Vector2(680, 220)
+	lb_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	lb_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_shell.extra_box.add_child(lb_scroll)
+	var lb_box := VBoxContainer.new()
+	lb_box.name = "LbBox"
+	lb_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lb_box.add_theme_constant_override("separation", 6)
+	lb_scroll.add_child(lb_box)
+	_couch_lb.populate_view(lb_box, "Siege")
 	var lb_reset := Button.new()
 	lb_reset.text = "Bestenliste zurücksetzen"
 	lb_reset.custom_minimum_size = Vector2(280, 42)
 	lb_reset.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	lb_reset.pressed.connect(func() -> void:
 		_couch_lb.reset_all()
-		_lb_lbl.text = _couch_lb.format_table("Siege")
+		_couch_lb.populate_view(lb_box, "Siege")
 	)
 	_shell.extra_box.add_child(lb_reset)
 	_shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_reset])
