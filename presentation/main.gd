@@ -1025,6 +1025,7 @@ func _build_couch_ui() -> void:
 	# Subpage: EXTRA (Bestenliste)
 	_shell.enable_extra_page("BESTENLISTE")
 	var lb_scroll := ScrollContainer.new()
+	lb_scroll.follow_focus = true
 	lb_scroll.custom_minimum_size = Vector2(680, 220)
 	lb_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	lb_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
