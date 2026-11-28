@@ -916,13 +916,6 @@ func _build_couch_ui() -> void:
 		card.set_title("SPIELER %d" % (i + 1), pcol)
 		_slot_cards.append(card)
 
-	var detect_btn := Button.new()
-	detect_btn.text = "🎮 CONTROLLER ERKENNEN"
-	detect_btn.custom_minimum_size = Vector2(320, 40)
-	detect_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	detect_btn.pressed.connect(_apply_clan_defaults)
-	_shell.players_box.add_child(detect_btn)
-
 	# Subpage: ARENA (Karten)
 	_map_name_lbl = Label.new()
 	_map_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
