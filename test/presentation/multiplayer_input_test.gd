@@ -33,3 +33,4 @@ func test_multiplayer_input_manager_joypad_assignment() -> void:
 func test_multiplayer_input_slot_directional_vectors() -> void:
 	var slot := PlayerInputSlot.new(0, PlayerInputSlot.DeviceType.NONE, -1)
 	assert_vector(slot.get_move_vector()).is_equal(Vector2.ZERO)
+

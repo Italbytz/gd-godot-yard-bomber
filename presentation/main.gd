@@ -14,15 +14,15 @@ const HURRY_LIMIT_MS := 20000
 const HURRY_BEEP_INTERVAL_MS := 900
 
 const ClanBomberTouchOverlay = preload("res://presentation/clanbomber_touch_overlay.gd")
-const CouchNav = preload("res://addons/couch_ui/couch_nav.gd")
-const CouchTheme = preload("res://addons/couch_ui/couch_theme.gd")
-const CouchDefaults = preload("res://addons/couch_ui/couch_defaults.gd")
-const CouchLeaderboard = preload("res://addons/couch_ui/couch_leaderboard.gd")
-const CouchMenuShell = preload("res://addons/couch_ui/couch_menu_shell.gd")
-const CouchPlayerCard = preload("res://addons/couch_ui/couch_player_card.gd")
-const CouchPauseOverlay = preload("res://addons/couch_ui/couch_pause_overlay.gd")
-const CouchMatchOverOverlay = preload("res://addons/couch_ui/couch_match_over_overlay.gd")
-const CouchNameModal = preload("res://addons/couch_ui/couch_name_modal.gd")
+const ArcadeNav = preload("res://addons/arcade_ui/arcade_nav.gd")
+const ArcadeTheme = preload("res://addons/arcade_ui/arcade_theme.gd")
+const ArcadeDefaults = preload("res://addons/arcade_ui/arcade_defaults.gd")
+const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
+const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
+const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
+const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.gd")
+const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
+const ArcadeNameModal = preload("res://addons/arcade_ui/arcade_name_modal.gd")
 const PlayerInputSlot = preload("res://addons/multiplayer_input/player_slot.gd")
 
 @onready var view3d: ArenaView3D = $ArenaView3D
@@ -46,12 +46,12 @@ var _hurry_beep_at := 0
 var _hurry_threshold_ms := HURRY_LIMIT_MS
 var _continue_unlock_at := 0
 var _menu := GameMenu.new()
-var _couch_lb := CouchLeaderboard.new("clanbomber")
-var _shell: CouchMenuShell
-var _pause_overlay: CouchPauseOverlay
-var _match_over_overlay: CouchMatchOverOverlay
-var _name_modal: CouchNameModal
-var _slot_cards: Array[CouchPlayerCard] = []
+var _couch_lb := ArcadeLeaderboard.new("clanbomber")
+var _shell: ArcadeMenuShell
+var _pause_overlay: ArcadePauseOverlay
+var _match_over_overlay: ArcadeMatchOverOverlay
+var _name_modal: ArcadeNameModal
+var _slot_cards: Array[ArcadePlayerCard] = []
 var _map_idx: int = 0
 var _map_name_lbl: Label
 var _map_thumb_rect: TextureRect
@@ -84,7 +84,7 @@ func _ready() -> void:
 	var had_settings := FileAccess.file_exists(SETTINGS_PATH)
 	_menu.config.load_from(SETTINGS_PATH, [] as Array[String])
 	if not had_settings:
-		var slot_defaults := CouchDefaults.detect_slot_modes(4)
+		var slot_defaults := ArcadeDefaults.detect_slot_modes(4)
 		for i in range(4):
 			if slot_defaults[i]["kind"] == "gamepad":
 				_menu.config.slots[i] = GameConfig.Controller.PAD_1 + int(slot_defaults[i]["device"])
@@ -96,7 +96,7 @@ func _ready() -> void:
 	_menu.config.save_to(SETTINGS_PATH)
 	_rebuild_catalog()
 	_setup_vignette()
-	var shared_theme := CouchTheme.build()
+	var shared_theme := ArcadeTheme.build()
 	_scoreboard.theme = shared_theme
 	_menu.theme = shared_theme
 	_menu.visible = false
@@ -236,7 +236,7 @@ func _open_menu() -> void:
 	_refresh_couch_shell()
 	if _shell:
 		_shell.visible = true
-		_shell.show_page(CouchMenuShell.Page.MAIN)
+		_shell.show_page(ArcadeMenuShell.Page.MAIN)
 
 
 func _resume_game() -> void:
@@ -426,8 +426,8 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if _shell and _shell.visible:
-			if _shell.current_page != CouchMenuShell.Page.MAIN:
-				_shell.show_page(CouchMenuShell.Page.MAIN)
+			if _shell.current_page != ArcadeMenuShell.Page.MAIN:
+				_shell.show_page(ArcadeMenuShell.Page.MAIN)
 			elif _menu.is_game_active:
 				_resume_game()
 			get_viewport().set_input_as_handled()
@@ -450,7 +450,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if _menu.visible:
 		if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A:
-			if CouchNav.activate_focused(get_viewport()):
+			if ArcadeNav.activate_focused(get_viewport()):
 				get_viewport().set_input_as_handled()
 				return
 		return
@@ -867,7 +867,7 @@ func _debug_spawn_extras() -> void:
 
 
 func _build_couch_ui() -> void:
-	_shell = CouchMenuShell.new("CLANBOMBER", "Explosive Couch-Multiplayer Arena")
+	_shell = ArcadeMenuShell.new("CLANBOMBER", "Explosive Couch-Multiplayer Arena")
 	_shell.start_requested.connect(_start_match)
 	_shell.master_volume_changed.connect(func(v: float) -> void:
 		AudioServer.set_bus_volume_db(0, -80.0 if v <= 0.001 else linear_to_db(v))
@@ -890,7 +890,7 @@ func _build_couch_ui() -> void:
 	)
 	$UI.add_child(_shell)
 
-	# Subpage: PLAYERS (4 CouchPlayerCards mit Name, Team, Steuerung)
+	# Subpage: PLAYERS (4 ArcadePlayerCards mit Name, Team, Steuerung)
 	_slot_cards.clear()
 	var cards_row := HBoxContainer.new()
 	cards_row.add_theme_constant_override("separation", 14)
@@ -899,7 +899,7 @@ func _build_couch_ui() -> void:
 	_shell.players_box.add_child(cards_row)
 	for i in range(4):
 		var pcol: Color = ArenaView3D.PLAYER_COLORS[i]
-		var card := CouchPlayerCard.new(i, pcol, true)
+		var card := ArcadePlayerCard.new(i, pcol, true)
 		card.custom_minimum_size = Vector2(205, 310)
 		card.name_clicked.connect(func(idx: int) -> void:
 			if _name_modal:
@@ -1018,9 +1018,9 @@ func _build_couch_ui() -> void:
 	)
 	$UI.add_child(_map_dir_dialog)
 
-	CouchNav.wire_row_focus([prev_map_btn, _map_toggle_btn, next_map_btn], true)
-	CouchNav.wire_row_focus([_map_order_btn, all_maps_btn, dir_btn], true)
-	_shell.wire_subpage_focus(CouchMenuShell.Page.ARENA, [_map_toggle_btn, _map_order_btn])
+	ArcadeNav.wire_row_focus([prev_map_btn, _map_toggle_btn, next_map_btn], true)
+	ArcadeNav.wire_row_focus([_map_order_btn, all_maps_btn, dir_btn], true)
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.ARENA, [_map_toggle_btn, _map_order_btn])
 
 	# Subpage: MATCH & REGELN
 	_match_pts_btn = Button.new()
@@ -1086,7 +1086,7 @@ func _build_couch_ui() -> void:
 	_help_lbl.text = "Extras: Bombe (+1), Flamme (+Reichweite), Skate (+Tempo), Kick (Treten), Handschuh (Werfen)\nFelder: Eis (Rutschig), Pfeile (Förderband), Löcher (Tödlich), Fallen (Teleport/Bombe)"
 	_shell.match_box.add_child(_help_lbl)
 
-	_shell.wire_subpage_focus(CouchMenuShell.Page.MATCH, [_match_pts_btn, _match_time_btn, _match_pos_btn, _match_shake_btn, help_btn])
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [_match_pts_btn, _match_time_btn, _match_pos_btn, _match_shake_btn, help_btn])
 
 	# Subpage: EXTRA (Bestenliste)
 	_shell.enable_extra_page("🏆 BESTENLISTE")
@@ -1104,10 +1104,10 @@ func _build_couch_ui() -> void:
 		_lb_lbl.text = _couch_lb.format_table("Siege")
 	)
 	_shell.extra_box.add_child(lb_reset)
-	_shell.wire_subpage_focus(CouchMenuShell.Page.EXTRA, [lb_reset])
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_reset])
 
 	# Pause & MatchOver & NameModal
-	_pause_overlay = CouchPauseOverlay.new()
+	_pause_overlay = ArcadePauseOverlay.new()
 	_pause_overlay.resumed.connect(_resume_game)
 	_pause_overlay.restarted.connect(_start_match)
 	_pause_overlay.returned_to_lobby.connect(_open_menu)
@@ -1128,12 +1128,12 @@ func _build_couch_ui() -> void:
 	)
 	$UI.add_child(_pause_overlay)
 
-	_match_over_overlay = CouchMatchOverOverlay.new()
+	_match_over_overlay = ArcadeMatchOverOverlay.new()
 	_match_over_overlay.rematch_pressed.connect(_start_match)
 	_match_over_overlay.lobby_pressed.connect(_open_menu)
 	$UI.add_child(_match_over_overlay)
 
-	_name_modal = CouchNameModal.new()
+	_name_modal = ArcadeNameModal.new()
 	_name_modal.name_confirmed.connect(func(idx: int, new_name: String) -> void:
 		_menu.config.names[idx] = new_name
 		_menu.config.save_to(SETTINGS_PATH)
@@ -1148,7 +1148,7 @@ func _build_couch_ui() -> void:
 func _wire_clan_players_focus() -> void:
 	if _slot_cards.is_empty() or _shell == null:
 		return
-	var back_p := _shell.get_back_button(CouchMenuShell.Page.PLAYERS)
+	var back_p := _shell.get_back_button(ArcadeMenuShell.Page.PLAYERS)
 	var name_btns: Array = []
 	var ctrl_btns: Array = []
 	var team_btns: Array = []
@@ -1156,9 +1156,9 @@ func _wire_clan_players_focus() -> void:
 		name_btns.append(c.name_btn)
 		team_btns.append(c.team_btn)
 		ctrl_btns.append(c.ctrl_btn)
-	CouchNav.wire_row_focus(name_btns, true)
-	CouchNav.wire_row_focus(team_btns, true)
-	CouchNav.wire_row_focus(ctrl_btns, true)
+	ArcadeNav.wire_row_focus(name_btns, true)
+	ArcadeNav.wire_row_focus(team_btns, true)
+	ArcadeNav.wire_row_focus(ctrl_btns, true)
 	for c in _slot_cards:
 		c.name_btn.focus_neighbor_bottom = c.name_btn.get_path_to(c.team_btn)
 		c.team_btn.focus_neighbor_top = c.team_btn.get_path_to(c.name_btn)
@@ -1170,7 +1170,7 @@ func _wire_clan_players_focus() -> void:
 	if is_instance_valid(back_p):
 		back_p.focus_neighbor_top = back_p.get_path_to(_slot_cards[0].ctrl_btn)
 		back_p.focus_neighbor_bottom = back_p.get_path_to(_slot_cards[0].name_btn)
-		_shell._page_first_focus[CouchMenuShell.Page.PLAYERS] = _slot_cards[0].name_btn
+		_shell._page_first_focus[ArcadeMenuShell.Page.PLAYERS] = _slot_cards[0].name_btn
 
 
 func _cycle_clan_ctrl(idx: int) -> void:
@@ -1196,7 +1196,7 @@ func _cycle_clan_team(idx: int) -> void:
 
 
 func _apply_clan_defaults() -> void:
-	var defs := CouchDefaults.detect_slot_modes(4)
+	var defs := ArcadeDefaults.detect_slot_modes(4)
 	for i in range(4):
 		if defs[i]["kind"] == "gamepad":
 			_menu.config.slots[i] = GameConfig.Controller.PAD_1 + int(defs[i]["device"])
