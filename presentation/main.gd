@@ -954,7 +954,7 @@ func _build_couch_ui() -> void:
 	$UI.add_child(_map_dir_dialog)
 
 	_sync_clan_arena_picker()
-	_shell.wire_subpage_focus(ArcadeMenuShell.Page.ARENA, picker.get_focus_controls())
+	_shell.wire_arena_picker(picker, ArcadeMenuShell.Page.ARENA)
 
 	# Subpage: MATCH & REGELN
 	_match_pts_btn = Button.new()
