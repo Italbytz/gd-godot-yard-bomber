@@ -870,6 +870,7 @@ func _debug_spawn_extras() -> void:
 
 func _build_couch_ui() -> void:
 	_shell = ArcadeMenuShell.new("CLANBOMBER")
+	_shell.auto_lobby_music = false
 	_shell.apply_theme_preset(ArcadeTheme.Preset.CRIMSON)
 	if _shell._title_lbl:
 		_shell._title_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.18))
