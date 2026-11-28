@@ -916,93 +916,29 @@ func _build_couch_ui() -> void:
 		card.set_title("SPIELER %d" % (i + 1), pcol)
 		_slot_cards.append(card)
 
-	# Subpage: ARENA (Karten)
-	_map_name_lbl = Label.new()
-	_map_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_map_name_lbl.add_theme_font_size_override("font_size", 24)
-	_map_name_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	_shell.arena_box.add_child(_map_name_lbl)
-
-	_map_thumb_rect = TextureRect.new()
-	_map_thumb_rect.custom_minimum_size = Vector2(204, 156)
-	_map_thumb_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_map_thumb_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_shell.arena_box.add_child(_map_thumb_rect)
-
-	var nav_row := HBoxContainer.new()
-	nav_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	nav_row.add_theme_constant_override("separation", 10)
-	_shell.arena_box.add_child(nav_row)
-
-	var prev_map_btn := Button.new()
-	prev_map_btn.text = "◀ VORHERIGE"
-	prev_map_btn.custom_minimum_size = Vector2(160, 42)
-	prev_map_btn.pressed.connect(func() -> void:
-		if not _catalog.names.is_empty():
-			_map_idx = (_map_idx + _catalog.names.size() - 1) % _catalog.names.size()
+	# Subpage: ARENA (Karten-Pool mit Filter & Vorschau via ArcadeArenaPicker)
+	var picker := ArcadeArenaPicker.new()
+	picker.name = "ClanArenaPicker"
+	picker.min_enabled = 1
+	_shell.arena_box.add_child(picker)
+	picker.set_extra_actions([
+		{"id": "order", "label": "REIHENFOLGE: ZUFÄLLIG" if _menu.config.random_order else "REIHENFOLGE: DER REIHE NACH"},
+		{"id": "dir", "label": "KARTENORDNER"},
+	])
+	picker.pool_changed.connect(func(enabled_ids: Array[String]) -> void:
+		_menu.config.map_pool = enabled_ids.duplicate()
+		_menu.config.save_to(SETTINGS_PATH)
+		_refresh_couch_shell()
+	)
+	picker.action_pressed.connect(func(action_id: String) -> void:
+		if action_id == "order":
+			_menu.config.random_order = not _menu.config.random_order
+			_menu.config.save_to(SETTINGS_PATH)
 			_refresh_couch_shell()
-	)
-	nav_row.add_child(prev_map_btn)
-
-	_map_toggle_btn = Button.new()
-	_map_toggle_btn.custom_minimum_size = Vector2(210, 42)
-	_map_toggle_btn.pressed.connect(func() -> void:
-		if _catalog.names.is_empty():
-			return
-		var mname: String = _catalog.names[_map_idx % _catalog.names.size()]
-		if _menu.config.map_pool.has(mname):
-			if _menu.config.map_pool.size() > 1:
-				_menu.config.map_pool.erase(mname)
-		else:
-			_menu.config.map_pool.append(mname)
-		_menu.config.save_to(SETTINGS_PATH)
-		_refresh_couch_shell()
-	)
-	nav_row.add_child(_map_toggle_btn)
-
-	var next_map_btn := Button.new()
-	next_map_btn.text = "NÄCHSTE ▶"
-	next_map_btn.custom_minimum_size = Vector2(160, 42)
-	next_map_btn.pressed.connect(func() -> void:
-		if not _catalog.names.is_empty():
-			_map_idx = (_map_idx + 1) % _catalog.names.size()
-			_refresh_couch_shell()
-	)
-	nav_row.add_child(next_map_btn)
-
-	var pool_row := HBoxContainer.new()
-	pool_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	pool_row.add_theme_constant_override("separation", 10)
-	_shell.arena_box.add_child(pool_row)
-
-	_map_order_btn = Button.new()
-	_map_order_btn.custom_minimum_size = Vector2(230, 42)
-	_map_order_btn.pressed.connect(func() -> void:
-		_menu.config.random_order = not _menu.config.random_order
-		_menu.config.save_to(SETTINGS_PATH)
-		_refresh_couch_shell()
-	)
-	pool_row.add_child(_map_order_btn)
-
-	var all_maps_btn := Button.new()
-	all_maps_btn.text = "ALLE AKTIVIEREN"
-	all_maps_btn.custom_minimum_size = Vector2(180, 42)
-	all_maps_btn.pressed.connect(func() -> void:
-		_menu.config.map_pool = _catalog.names.duplicate()
-		_menu.config.save_to(SETTINGS_PATH)
-		_refresh_couch_shell()
-	)
-	pool_row.add_child(all_maps_btn)
-
-	var dir_btn := Button.new()
-	dir_btn.text = "📁 KARTENORDNER"
-	dir_btn.custom_minimum_size = Vector2(190, 42)
-	dir_btn.pressed.connect(func() -> void:
-		if _map_dir_dialog:
+		elif action_id == "dir" and _map_dir_dialog:
 			_map_dir_dialog.current_dir = _expanded_path(_menu.config.external_map_dir)
 			_map_dir_dialog.popup_centered_ratio(0.65)
 	)
-	pool_row.add_child(dir_btn)
 
 	_map_dir_dialog = FileDialog.new()
 	_map_dir_dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
@@ -1012,13 +948,13 @@ func _build_couch_ui() -> void:
 		_menu.config.external_map_dir = d
 		_on_map_dir_changed(d)
 		_map_idx = 0
+		_sync_clan_arena_picker()
 		_refresh_couch_shell()
 	)
 	$UI.add_child(_map_dir_dialog)
 
-	ArcadeNav.wire_row_focus([prev_map_btn, _map_toggle_btn, next_map_btn], true)
-	ArcadeNav.wire_row_focus([_map_order_btn, all_maps_btn, dir_btn], true)
-	_shell.wire_subpage_focus(ArcadeMenuShell.Page.ARENA, [_map_toggle_btn, _map_order_btn])
+	_sync_clan_arena_picker()
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.ARENA, picker.get_focus_controls())
 
 	# Subpage: MATCH & REGELN
 	_match_pts_btn = Button.new()
@@ -1212,6 +1148,47 @@ func _apply_clan_defaults() -> void:
 	_refresh_couch_shell()
 
 
+func _sync_clan_arena_picker() -> void:
+	if _shell == null:
+		return
+	var picker := _shell.find_child("ClanArenaPicker", true, false) as ArcadeArenaPicker
+	if picker == null:
+		return
+	var items: Array[Dictionary] = []
+	for mname in _catalog.names:
+		var mdata: MapData = _catalog.data_of(mname)
+		var mpath: String = _catalog.file_path(mname)
+		var text: String = FileAccess.get_file_as_string(mpath) if mpath != "" else ""
+		var tags: Array[String] = []
+		var grid_text := "\n".join(text.split("\n").slice(2))
+		if "S" in grid_text:
+			tags.append("Eis")
+		if "<" in grid_text or ">" in grid_text or "^" in grid_text or "v" in grid_text:
+			tags.append("Pfeile")
+		if "o" in grid_text:
+			tags.append("Fallen")
+		if "-" in grid_text:
+			tags.append("Löcher")
+		if mpath != "" and not mpath.begins_with("res://"):
+			tags.append("Extern")
+		if mdata and mdata.max_players >= 5:
+			tags.append("5+ Spieler")
+		if tags.is_empty():
+			tags.append("Standard")
+		var tpath := "res://assets/textures/map_thumbs/%s.png" % mname.get_basename()
+		var tex: Texture2D = load(tpath) if ResourceLoader.exists(tpath) else null
+		var author_str := mdata.author if (mdata and mdata.author != "") else "Unbekannt"
+		var max_p := mdata.max_players if mdata else 4
+		items.append({
+			"id": mname,
+			"title": mname.get_basename(),
+			"tags": tags,
+			"subtitle": "von %s  •  %d Spieler" % [author_str, max_p],
+			"preview": tex,
+			"enabled": _menu.config.map_pool.has(mname),
+		})
+	picker.set_arenas(items)
+
 func _refresh_couch_shell() -> void:
 	if _shell == null:
 		return
@@ -1229,17 +1206,9 @@ func _refresh_couch_shell() -> void:
 			var t: int = _menu.config.teams[i]
 			c.set_team_text("KEIN TEAM" if t == 0 else "TEAM %s" % GameConfig.TEAM_NAMES[t - 1].to_upper())
 			c.set_status(GameConfig.NAMES.get(ctrl, "Aus"))
-	if _map_name_lbl and not _catalog.names.is_empty():
-		var mname: String = _catalog.names[_map_idx % _catalog.names.size()]
-		var in_pool := _menu.config.map_pool.has(mname)
-		_map_name_lbl.text = "%s   (%d / %d aktiv)" % [mname.get_basename(), _menu.config.map_pool.size(), _catalog.names.size()]
-		if _map_toggle_btn:
-			_map_toggle_btn.text = "✓ AKTIV IM POOL" if in_pool else "✗ DEAKTIVIERT"
-		var tpath := "res://assets/textures/map_thumbs/%s.png" % mname.get_basename()
-		if _map_thumb_rect and ResourceLoader.exists(tpath):
-			_map_thumb_rect.texture = load(tpath)
-	if _map_order_btn:
-		_map_order_btn.text = "REIHENFOLGE: ZUFÄLLIG" if _menu.config.random_order else "REIHENFOLGE: DER REIHE NACH"
+	var picker := _shell.find_child("ClanArenaPicker", true, false) as ArcadeArenaPicker
+	if picker:
+		picker.update_extra_action_label("order", "REIHENFOLGE: ZUFÄLLIG" if _menu.config.random_order else "REIHENFOLGE: DER REIHE NACH")
 	if _match_pts_btn:
 		_match_pts_btn.text = "PUNKTE ZUM SIEG: %d" % _menu.config.points_to_win
 	if _match_time_btn:
