@@ -12,6 +12,8 @@ const MAX_PICKUP_DISTANCE := 8
 const THINK_MS := 50
 # Zeitreserve vor einer Detonation, in ms.
 const SAFETY_MS := 150
+# Maximaler Versatz (in Pixeln) zur Zellmitte, bei dem die KI auf einem sicheren Feld stehen bleibt.
+const CENTER_TOLERANCE := 8
 
 var player_id := 0
 var _think_timer_ms := 0
@@ -69,7 +71,20 @@ func decide(world: SimWorld, player: SimPlayer) -> Vector2i:
 			if world.is_enemy_in(c + dir, player_id):
 				return true
 		return false, true, danger)
-	return approach[0]
+	if approach[0] != Vector2i.ZERO:
+		return approach[0]
+	return _center_dir(world, player, here)
+
+
+func _center_dir(world: SimWorld, player: SimPlayer, here: Vector2i) -> Vector2i:
+	if world.board.get_tile(here) == SimTile.Type.ICE:
+		return Vector2i.ZERO
+	var delta := here * int(SimConstants.CELL_SIZE) - player.pos
+	if abs(delta.x) > CENTER_TOLERANCE and abs(delta.x) >= abs(delta.y):
+		return Vector2i(signi(delta.x), 0)
+	if abs(delta.y) > CENTER_TOLERANCE:
+		return Vector2i(0, signi(delta.y))
+	return Vector2i.ZERO
 
 
 # Zeit in ms bis zur Detonation je gefährdeter Zelle (kleinster Wert). Laufende Explosionen zählen als 0.

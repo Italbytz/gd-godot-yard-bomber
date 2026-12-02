@@ -187,3 +187,20 @@ func test_ai_approaches_distant_enemy_without_boxes() -> void:
 	var dir := ai.decide(world, p1)
 	# Keine Kisten auf dem Spielfeld: KI soll sich aktiv dem Gegner annähern (nach rechts)
 	assert_bool(dir == Vector2i.RIGHT).is_true()
+
+
+func test_ai_centers_inside_safe_cell_after_fleeing() -> void:
+	var board := _board()
+	board.set_tile(Vector2i(4, 1), SimTile.Type.WALL)
+	board.set_tile(Vector2i(3, 2), SimTile.Type.WALL)
+	var world := SimWorld.new(board)
+	var player := world.add_player(1, Vector2i(3, 1))
+	# Direkt auf der 20-px-Grenze zwischen (2,1) und (3,1)
+	player.pos = Vector2i(100, 40)
+	var bomb := SimBomb.new()
+	bomb.cell = Vector2i(1, 1)
+	bomb.power = 1
+	world.bombs.append(bomb)
+	_run(world, [SimAI.new(1)], 400)
+	assert_bool(player.cell == Vector2i(3, 1)).is_true()
+	assert_int(abs(player.pos.x - 120)).is_less_equal(SimAI.CENTER_TOLERANCE)
