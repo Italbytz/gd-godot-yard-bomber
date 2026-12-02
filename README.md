@@ -1,5 +1,7 @@
 # ClanBomber Godot
 
+Die Arcade-Ansichten zeigen einzelne Matchergebnisse und eine ewige Rangliste nach Siegen mit Kills, Punkten und Runden menschlicher Spieler. Beide beginnen neu; alte Daten bleiben erhalten.
+
 > **A clean-room reimplementation inspired by the classic 1998 open-source game *ClanBomber*.**
 
 Moderne Godot-4-Neuauflage (2.5D-Präsentation, 2D-Simulationskern). Referenzprojekt für agentische Spieleentwicklung und offener Community-Remake.

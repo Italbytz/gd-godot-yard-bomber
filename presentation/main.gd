@@ -18,6 +18,7 @@ const ArcadeNav = preload("res://addons/arcade_ui/arcade_nav.gd")
 const ArcadeTheme = preload("res://addons/arcade_ui/arcade_theme.gd")
 const ArcadeDefaults = preload("res://addons/arcade_ui/arcade_defaults.gd")
 const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
+const ArcadeRankings = preload("res://addons/arcade_ui/arcade_rankings.gd")
 const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
 const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
 const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.gd")
@@ -47,6 +48,8 @@ var _hurry_threshold_ms := HURRY_LIMIT_MS
 var _continue_unlock_at := 0
 var _menu := GameMenu.new()
 var _couch_lb := ArcadeLeaderboard.new("clanbomber")
+var _rankings := ArcadeRankings.new("clanbomber")
+var _rankings_eternal := false
 var _shell: ArcadeMenuShell
 var _pause_overlay: ArcadePauseOverlay
 var _match_over_overlay: ArcadeMatchOverOverlay
@@ -271,6 +274,18 @@ func _notification(what: int) -> void:
 		_menu.config.save_to(SETTINGS_PATH)
 
 
+func _populate_rankings(box: VBoxContainer) -> void:
+	_rankings.populate_view(box, "wins", {"wins": "SIEGE", "kills": "KILLS", "points": "PUNKTE", "rounds": "RUNDEN"}, _rankings_eternal, -1, "points")
+
+
+func _record_match_rankings() -> void:
+	for slot in GameConfig.SLOT_COUNT:
+		if _menu.config.slots[slot] != GameConfig.Controller.OFF and _menu.config.slots[slot] != GameConfig.Controller.AI:
+			var id := slot + 1
+			var won := _match.match_winner == id or (_match.winning_team > 0 and _match.team_of(id) == _match.winning_team)
+			_rankings.record_result(_menu.config.name_of(slot), {"wins": int(won), "kills": _match.kills_of(id), "points": _match.points_of(id), "rounds": _match.rounds_played})
+
+
 # Anzeigenamen der Spieler (Spieler-ID = Platz + 1).
 func _names() -> Dictionary:
 	var result: Dictionary = {}
@@ -287,22 +302,10 @@ func _player_name(id: int) -> String:
 # Reihe nach laut Menü), sonst dieselbe Karte neu.
 func _load_map(advance: bool) -> void:
 	if _match.state == SimMatch.State.MATCH_OVER:
-		var active_h: Array[String] = []
-		var winners_h: Array[String] = []
-		var winner_name := ""
-		for slot in GameConfig.SLOT_COUNT:
-			if _menu.config.slots[slot] != GameConfig.Controller.OFF and _menu.config.slots[slot] != GameConfig.Controller.AI:
-				var pname := _menu.config.name_of(slot)
-				active_h.append(pname)
-				if _match.match_winner == slot + 1:
-					winners_h.append(pname)
-					winner_name = pname
-		if winner_name == "" and _match.match_winner > 0:
-			winner_name = _menu.config.name_of(_match.match_winner - 1)
-		_couch_lb.record_match(active_h, winners_h, true)
+		var winner_name := _player_name(_match.match_winner) if _match.match_winner > 0 else ""
 		var lb_box_node := _shell.find_child("LbBox", true, false) as VBoxContainer if _shell else null
 		if lb_box_node:
-			_couch_lb.populate_view(lb_box_node, "Siege")
+			_populate_rankings(lb_box_node)
 		if _match_over_overlay:
 			var wtxt := "🏆 SIEGER: %s 🏆" % winner_name if winner_name != "" else "🏆 MATCH VORBEI 🏆"
 			_match_over_overlay.open(wtxt, "", "▶ REMATCH")
@@ -821,22 +824,11 @@ func _check_round_end() -> void:
 	banner.text = ""
 	_continue_unlock_at = Time.get_ticks_msec() + CONTINUE_LOCK_MS
 	if _match.state == SimMatch.State.MATCH_OVER:
-		var active_h: Array[String] = []
-		var winners_h: Array[String] = []
-		var winner_name := ""
-		for slot in GameConfig.SLOT_COUNT:
-			if _menu.config.slots[slot] != GameConfig.Controller.OFF and _menu.config.slots[slot] != GameConfig.Controller.AI:
-				var pname := _menu.config.name_of(slot)
-				active_h.append(pname)
-				if _match.match_winner == slot + 1:
-					winners_h.append(pname)
-					winner_name = pname
-		if winner_name == "" and _match.match_winner > 0:
-			winner_name = _menu.config.name_of(_match.match_winner - 1)
-		_couch_lb.record_match(active_h, winners_h, true)
+		var winner_name := _player_name(_match.match_winner) if _match.match_winner > 0 else ""
+		_record_match_rankings()
 		var lb_box_node := _shell.find_child("LbBox", true, false) as VBoxContainer if _shell else null
 		if lb_box_node:
-			_couch_lb.populate_view(lb_box_node, "Siege")
+			_populate_rankings(lb_box_node)
 		if _match_over_overlay:
 			var wtxt := "🏆 SIEGER: %s 🏆" % winner_name if winner_name != "" else "🏆 MATCH VORBEI 🏆"
 			_match_over_overlay.open(wtxt, "", "▶ REMATCH")
@@ -1036,17 +1028,27 @@ func _build_couch_ui() -> void:
 	lb_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lb_box.add_theme_constant_override("separation", 6)
 	lb_scroll.add_child(lb_box)
-	_couch_lb.populate_view(lb_box, "Siege")
+	_populate_rankings(lb_box)
+	var lb_toggle := Button.new()
+	lb_toggle.text = "ANSICHT WECHSELN"
+	lb_toggle.custom_minimum_size = Vector2(280, 42)
+	lb_toggle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	lb_toggle.pressed.connect(func() -> void:
+		_rankings_eternal = not _rankings_eternal
+		lb_toggle.text = "ANSICHT: EWIG" if _rankings_eternal else "ANSICHT: HIGHSCORES"
+		_populate_rankings(lb_box)
+	)
+	_shell.extra_box.add_child(lb_toggle)
 	var lb_reset := Button.new()
 	lb_reset.text = "Bestenliste zurücksetzen"
 	lb_reset.custom_minimum_size = Vector2(280, 42)
 	lb_reset.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	lb_reset.pressed.connect(func() -> void:
-		_couch_lb.reset_all()
-		_couch_lb.populate_view(lb_box, "Siege")
+		_rankings.reset_all()
+		_populate_rankings(lb_box)
 	)
 	_shell.extra_box.add_child(lb_reset)
-	_shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_reset])
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_toggle, lb_reset])
 
 	# Pause & MatchOver & NameModal
 	_pause_overlay = ArcadePauseOverlay.new()

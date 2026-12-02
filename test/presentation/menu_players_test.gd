@@ -2,6 +2,35 @@ extends GdUnitTestSuite
 ## Testet das Spieler- und Team-Untermenü: Steuerungsauswahl (Tastatur, Gamepad, AI, Aus),
 ## Namensbearbeitung, Teamauswahl und Scrollen.
 
+func test_match_rankings_include_all_human_teammates() -> void:
+	var game = load("res://presentation/main.gd").new()
+	game._rankings = load("res://addons/arcade_ui/arcade_rankings.gd").new("test_clan_%d" % Time.get_ticks_usec())
+	game._menu.config.names[0] = "Alpha"
+	game._menu.config.names[1] = "Beta"
+	game._menu.config.slots[1] = GameConfig.Controller.KEYBOARD_2
+	game._menu.config.slots[2] = GameConfig.Controller.AI
+	game._match.match_winner = 3
+	game._match.winning_team = 1
+	game._match.teams = {1: 1, 2: 1, 3: 1}
+	game._match.points = {1: 2, 2: 3}
+	game._match.kills = {1: 4, 2: 1}
+	game._match.rounds_played = 5
+	game._record_match_rankings()
+	var entries: Array = game._rankings.get_entries("wins", false, -1, "points")
+	game._rankings.reset_all()
+	game._menu._text.free()
+	game._menu._preview.free()
+	game._menu.free()
+	game._scoreboard._text.free()
+	game._scoreboard.free()
+	game._bgm.free()
+	game.free()
+	assert_int(entries.size()).is_equal(2)
+	assert_str(entries[0]["name"]).is_equal("Beta")
+	assert_int(entries[0]["stats"]["wins"]).is_equal(1)
+	assert_int(entries[1]["stats"]["wins"]).is_equal(1)
+	assert_int(entries[1]["stats"]["kills"]).is_equal(4)
+
 
 func _menu() -> GameMenu:
 	var catalog := MapCatalog.new()
