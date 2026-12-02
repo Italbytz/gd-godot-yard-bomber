@@ -233,7 +233,7 @@ func _bomb_is_useful(world: SimWorld, player: SimPlayer, cell: Vector2i) -> bool
 # Der Weg darf durch die neue Flammenzone führen, solange er sie vor der Detonation verlässt.
 func _has_escape(world: SimWorld, player: SimPlayer, cell: Vector2i, danger: Dictionary) -> bool:
 	var combined := danger.duplicate()
-	_merge_blast(world, combined, cell, player.power, SimConstants.BOMB_COUNTDOWN_MS)
+	_merge_blast(world, combined, cell, player.power, world.bomb_countdown_ms)
 	var result := _search(world, player, cell, func(c: Vector2i) -> bool: return not combined.has(c),
 		false, combined)
 	return result[1] > 0

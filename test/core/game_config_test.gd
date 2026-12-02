@@ -335,3 +335,36 @@ func test_ensure_default_map_dir() -> void:
 	assert_bool(ensured.is_empty()).is_false()
 	assert_str(ensured).contains("ClanBomber/maps")
 
+
+func test_bomb_countdown_and_diseases_persist() -> void:
+	var config := GameConfig.new()
+	assert_int(config.bomb_countdown_ms).is_equal(2500)
+	assert_str(config.bomb_countdown_label()).is_equal("NORMAL (2,5 s)")
+	assert_bool(config.diseases_enabled).is_true()
+
+	config.cycle_bomb_countdown(-1)
+	assert_int(config.bomb_countdown_ms).is_equal(1500)
+	assert_str(config.bomb_countdown_label()).is_equal("SCHNELL (1,5 s)")
+	config.cycle_bomb_countdown(-1, true)
+	assert_int(config.bomb_countdown_ms).is_equal(3500)
+	config.toggle_diseases()
+	assert_bool(config.diseases_enabled).is_false()
+
+	var path := "user://test_bomb_diseases_config.cfg"
+	config.save_to(path)
+	var loaded := GameConfig.new()
+	loaded.load_from(path, [] as Array[String])
+	assert_int(loaded.bomb_countdown_ms).is_equal(3500)
+	assert_bool(loaded.diseases_enabled).is_false()
+	DirAccess.remove_absolute(path)
+
+
+func test_sim_world_uses_configured_bomb_countdown() -> void:
+	var board := SimBoard.empty()
+	var world := SimWorld.new(board)
+	world.bomb_countdown_ms = 1500
+	world.add_player(1, Vector2i(1, 1))
+	var bomb := world.place_bomb(1)
+	assert_object(bomb).is_not_null()
+	assert_int(bomb.timer_ms).is_equal(1500)
+

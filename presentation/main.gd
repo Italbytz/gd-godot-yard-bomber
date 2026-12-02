@@ -63,6 +63,8 @@ var _map_order_btn: Button
 var _map_dir_dialog: FileDialog
 var _match_pts_btn: Button
 var _match_time_btn: Button
+var _match_bomb_btn: Button
+var _match_diseases_btn: Button
 var _match_pos_btn: Button
 var _match_shake_btn: Button
 var _help_lbl: Label
@@ -356,6 +358,9 @@ func _try_load_map(map_name: String) -> bool:
 			return false
 	_world = SimWorld.new(SimBoard.from_map(data), _rng)
 	_world.round_time_ms = config.round_time_ms()
+	_world.bomb_countdown_ms = config.bomb_countdown_ms
+	if not config.diseases_enabled:
+		_world.disabled_extras.append_array([SimExtra.Type.OVERDRIVE, SimExtra.Type.REVERSE, SimExtra.Type.AUTOBOMB])
 	_hurry_threshold_ms = mini(HURRY_LIMIT_MS, maxi(3000, _world.round_time_ms - 5000))
 	_ais.clear()
 	var starts := data.start_cells(active, config.random_positions, _rng)
@@ -461,6 +466,13 @@ func _input(event: InputEvent) -> void:
 	if _scoreboard.visible:
 		_handle_scoreboard_input(event)
 		return
+
+	if _shell != null and _shell.visible and _shell.current_page == ArcadeMenuShell.Page.MATCH:
+		var step := -1 if event.is_action_pressed("ui_left") else (1 if event.is_action_pressed("ui_right") else 0)
+		if step != 0 and _adjust_match_option(get_viewport().gui_get_focus_owner(), step, false):
+			sfx.play("ui_select", -8.0)
+			get_viewport().set_input_as_handled()
+			return
 
 	if (_shell != null and _shell.visible) or (_pause_overlay != null and _pause_overlay.visible) or (_match_over_overlay != null and _match_over_overlay.visible):
 		return
@@ -963,53 +975,44 @@ func _build_couch_ui() -> void:
 
 	# Subpage: MATCH & REGELN
 	_match_pts_btn = Button.new()
-	_match_pts_btn.custom_minimum_size = Vector2(360, 48)
+	_match_pts_btn.custom_minimum_size = Vector2(400, 44)
 	_match_pts_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_match_pts_btn.pressed.connect(func() -> void:
-		var opts := [1, 3, 5, 7]
-		var idx := opts.find(_menu.config.points_to_win)
-		_menu.config.points_to_win = opts[(idx + 1) % opts.size()]
-		_menu.config.save_to(SETTINGS_PATH)
-		_refresh_couch_shell()
-	)
+	_match_pts_btn.pressed.connect(func() -> void: _adjust_match_option(_match_pts_btn, 1, true))
 	_shell.match_box.add_child(_match_pts_btn)
 
 	_match_time_btn = Button.new()
-	_match_time_btn.custom_minimum_size = Vector2(360, 44)
+	_match_time_btn.custom_minimum_size = Vector2(400, 44)
 	_match_time_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_match_time_btn.pressed.connect(func() -> void:
-		var times := [60, 90, 120, 180]
-		var idx := times.find(_menu.config.round_time_s)
-		_menu.config.round_time_s = times[(idx + 1) % times.size()]
-		_menu.config.save_to(SETTINGS_PATH)
-		_refresh_couch_shell()
-	)
+	_match_time_btn.pressed.connect(func() -> void: _adjust_match_option(_match_time_btn, 1, true))
 	_shell.match_box.add_child(_match_time_btn)
 
+	_match_bomb_btn = Button.new()
+	_match_bomb_btn.custom_minimum_size = Vector2(400, 44)
+	_match_bomb_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_match_bomb_btn.pressed.connect(func() -> void: _adjust_match_option(_match_bomb_btn, 1, true))
+	_shell.match_box.add_child(_match_bomb_btn)
+
+	_match_diseases_btn = Button.new()
+	_match_diseases_btn.custom_minimum_size = Vector2(400, 44)
+	_match_diseases_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_match_diseases_btn.pressed.connect(func() -> void: _adjust_match_option(_match_diseases_btn, 1, true))
+	_shell.match_box.add_child(_match_diseases_btn)
+
 	_match_pos_btn = Button.new()
-	_match_pos_btn.custom_minimum_size = Vector2(360, 44)
+	_match_pos_btn.custom_minimum_size = Vector2(400, 44)
 	_match_pos_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_match_pos_btn.pressed.connect(func() -> void:
-		_menu.config.random_positions = not _menu.config.random_positions
-		_menu.config.save_to(SETTINGS_PATH)
-		_refresh_couch_shell()
-	)
+	_match_pos_btn.pressed.connect(func() -> void: _adjust_match_option(_match_pos_btn, 1, true))
 	_shell.match_box.add_child(_match_pos_btn)
 
 	_match_shake_btn = Button.new()
-	_match_shake_btn.custom_minimum_size = Vector2(360, 44)
+	_match_shake_btn.custom_minimum_size = Vector2(400, 44)
 	_match_shake_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_match_shake_btn.pressed.connect(func() -> void:
-		_menu.config.screen_shake = (_menu.config.screen_shake + 1) % GameConfig.SHAKE_LEVELS.size()
-		_menu.config.save_to(SETTINGS_PATH)
-		_apply_audio_config()
-		_refresh_couch_shell()
-	)
+	_match_shake_btn.pressed.connect(func() -> void: _adjust_match_option(_match_shake_btn, 1, true))
 	_shell.match_box.add_child(_match_shake_btn)
 
 	var help_btn := Button.new()
 	help_btn.text = "❓ HILFE: EXTRAS & FELDER"
-	help_btn.custom_minimum_size = Vector2(360, 40)
+	help_btn.custom_minimum_size = Vector2(400, 40)
 	help_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	help_btn.pressed.connect(func() -> void:
 		if _help_lbl:
@@ -1025,7 +1028,7 @@ func _build_couch_ui() -> void:
 	_help_lbl.text = "Extras: Bombe (+1), Flamme (+Reichweite), Skate (+Tempo), Kick (Treten), Handschuh (Werfen)\nFelder: Eis (Rutschig), Pfeile (Förderband), Löcher (Tödlich), Fallen (Teleport/Bombe)"
 	_shell.match_box.add_child(_help_lbl)
 
-	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [_match_pts_btn, _match_time_btn, _match_pos_btn, _match_shake_btn, help_btn])
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [_match_pts_btn, _match_time_btn, _match_bomb_btn, _match_diseases_btn, _match_pos_btn, _match_shake_btn, help_btn])
 
 	# Subpage: EXTRA (Bestenliste)
 	_shell.enable_extra_page("BESTENLISTE")
@@ -1205,6 +1208,36 @@ func _sync_clan_arena_picker() -> void:
 		})
 	picker.set_arenas(items)
 
+func _adjust_match_option(control: Control, step: int, wrap: bool) -> bool:
+	if control == _match_pts_btn:
+		if wrap and step > 0 and _menu.config.points_to_win >= GameConfig.MAX_POINTS:
+			_menu.config.points_to_win = GameConfig.MIN_POINTS
+		else:
+			_menu.config.cycle_points(step)
+	elif control == _match_time_btn:
+		if wrap and step > 0 and _menu.config.round_time_s >= GameConfig.ROUND_TIMES[-1]:
+			_menu.config.round_time_s = GameConfig.ROUND_TIMES[0]
+		else:
+			_menu.config.cycle_round_time(step)
+	elif control == _match_bomb_btn:
+		_menu.config.cycle_bomb_countdown(step, wrap)
+	elif control == _match_diseases_btn:
+		_menu.config.toggle_diseases()
+	elif control == _match_pos_btn:
+		_menu.config.toggle_random_positions()
+	elif control == _match_shake_btn:
+		if wrap:
+			_menu.config.screen_shake = posmod(_menu.config.screen_shake + step, GameConfig.SHAKE_LEVELS.size())
+		else:
+			_menu.config.cycle_shake(step)
+		_apply_audio_config()
+	else:
+		return false
+	_menu.config.save_to(SETTINGS_PATH)
+	_refresh_couch_shell()
+	return true
+
+
 func _refresh_couch_shell() -> void:
 	if _shell == null:
 		return
@@ -1226,9 +1259,13 @@ func _refresh_couch_shell() -> void:
 	if picker:
 		picker.update_extra_action_label("order", "REIHENFOLGE: ZUFÄLLIG" if _menu.config.random_order else "REIHENFOLGE: DER REIHE NACH")
 	if _match_pts_btn:
-		_match_pts_btn.text = "PUNKTE ZUM SIEG: %d" % _menu.config.points_to_win
+		_match_pts_btn.text = "◀ PUNKTE ZUM SIEG: %d ▶" % _menu.config.points_to_win
 	if _match_time_btn:
-		_match_time_btn.text = "RUNDENZEIT: %d s" % _menu.config.round_time_s
+		_match_time_btn.text = "◀ RUNDENZEIT: %d s ▶" % _menu.config.round_time_s
+	if _match_bomb_btn:
+		_match_bomb_btn.text = "◀ BOMBEN-ZÜNDZEIT: %s ▶" % _menu.config.bomb_countdown_label()
+	if _match_diseases_btn:
+		_match_diseases_btn.text = "KRANKHEITEN: %s" % _menu.config.diseases_label()
 	if _match_pos_btn:
 		_match_pos_btn.text = "ZUFÄLLIGE STARTPLÄTZE: %s" % ("AN" if _menu.config.random_positions else "AUS")
 	if _match_shake_btn:

@@ -31,6 +31,7 @@ var disabled_extras: Array = []
 
 # Verbleibende Rundenzeit; unter 0 beginnt der Sudden Death.
 var round_time_ms := SimConstants.ROUND_TIME_MS
+var bomb_countdown_ms := SimConstants.BOMB_COUNTDOWN_MS
 var observer := SimObserver.new()
 # Zelle -> Restzeit in ms, bis ein verschwindendes Feld zum Loch wird.
 var vanishing: Dictionary = {}
@@ -112,6 +113,7 @@ func place_bomb(player_id: int) -> SimBomb:
 	bomb.owner_id = player_id
 	bomb.cell = player.cell
 	bomb.power = player.power
+	bomb.timer_ms = bomb_countdown_ms
 	bombs.append(bomb)
 	player.active_bombs += 1
 	bomb_placed.emit(bomb)

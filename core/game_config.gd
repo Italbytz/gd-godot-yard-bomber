@@ -34,6 +34,10 @@ const NAME_MAX_LENGTH := 12
 const ROUND_TIMES: Array[int] = [15, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 const DEFAULT_ROUND_TIME_S := 90
 
+# Bomben-Zündzeit (Original: Config::bomb_countdown).
+const BOMB_COUNTDOWNS_MS: Array[int] = [1500, 2500, 3500]
+const BOMB_COUNTDOWN_LABELS: Array[String] = ["SCHNELL (1,5 s)", "NORMAL (2,5 s)", "LANGSAM (3,5 s)"]
+
 const VOLUME_LEVELS: Array[String] = ["Aus", "25 %", "50 %", "75 %", "100 %"]
 const VOLUME_DBS: Array[float] = [-80.0, -18.0, -10.0, -4.0, 0.0]
 
@@ -52,6 +56,8 @@ var external_map_dir := ""
 var random_positions := true
 var points_to_win := SimConstants.POINTS_TO_WIN
 var round_time_s := DEFAULT_ROUND_TIME_S
+var bomb_countdown_ms := SimConstants.BOMB_COUNTDOWN_MS
+var diseases_enabled := true
 
 var music_volume: int = 4
 var sfx_volume: int = 4
@@ -252,6 +258,29 @@ func round_time_ms() -> int:
 	return round_time_s * 1000
 
 
+func cycle_bomb_countdown(step: int, wrap: bool = false) -> void:
+	var index := BOMB_COUNTDOWNS_MS.find(bomb_countdown_ms)
+	if index < 0:
+		index = BOMB_COUNTDOWNS_MS.find(SimConstants.BOMB_COUNTDOWN_MS)
+	var next_index := posmod(index + step, BOMB_COUNTDOWNS_MS.size()) if wrap else clampi(index + step, 0, BOMB_COUNTDOWNS_MS.size() - 1)
+	bomb_countdown_ms = BOMB_COUNTDOWNS_MS[next_index]
+
+
+func bomb_countdown_label() -> String:
+	var index := BOMB_COUNTDOWNS_MS.find(bomb_countdown_ms)
+	if index < 0:
+		index = BOMB_COUNTDOWNS_MS.find(SimConstants.BOMB_COUNTDOWN_MS)
+	return BOMB_COUNTDOWN_LABELS[index]
+
+
+func toggle_diseases() -> void:
+	diseases_enabled = not diseases_enabled
+
+
+func diseases_label() -> String:
+	return "AN" if diseases_enabled else "AUS"
+
+
 # --- Karten ---
 
 func order_label() -> String:
@@ -385,6 +414,8 @@ func save_to(path: String) -> Error:
 	file.set_value("match", "random_positions", random_positions)
 	file.set_value("match", "points_to_win", points_to_win)
 	file.set_value("match", "round_time_s", round_time_s)
+	file.set_value("match", "bomb_countdown_ms", bomb_countdown_ms)
+	file.set_value("match", "diseases_enabled", diseases_enabled)
 	file.set_value("audio", "music", music_volume)
 	file.set_value("audio", "sfx", sfx_volume)
 	file.set_value("video", "screen_shake", screen_shake)
@@ -423,6 +454,9 @@ func load_from(path: String, known_maps: Array[String]) -> void:
 	points_to_win = clampi(int(file.get_value("match", "points_to_win", points_to_win)), MIN_POINTS, MAX_POINTS)
 	var saved_time := int(file.get_value("match", "round_time_s", round_time_s))
 	round_time_s = saved_time if ROUND_TIMES.has(saved_time) else DEFAULT_ROUND_TIME_S
+	var saved_countdown := int(file.get_value("match", "bomb_countdown_ms", bomb_countdown_ms))
+	bomb_countdown_ms = saved_countdown if BOMB_COUNTDOWNS_MS.has(saved_countdown) else SimConstants.BOMB_COUNTDOWN_MS
+	diseases_enabled = bool(file.get_value("match", "diseases_enabled", diseases_enabled))
 	music_volume = clampi(int(file.get_value("audio", "music", music_volume)), 0, VOLUME_LEVELS.size() - 1)
 	sfx_volume = clampi(int(file.get_value("audio", "sfx", sfx_volume)), 0, VOLUME_LEVELS.size() - 1)
 	screen_shake = clampi(int(file.get_value("video", "screen_shake", screen_shake)), 0, SHAKE_LEVELS.size() - 1)
