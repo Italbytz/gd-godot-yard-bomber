@@ -936,7 +936,7 @@ func _build_couch_ui() -> void:
 	# Subpage: ARENA (Karten-Pool mit Filter & Vorschau via ArcadeArenaPicker)
 	var picker := ArcadeArenaPicker.new()
 	picker.name = "ClanArenaPicker"
-	picker.min_enabled = 1
+	picker.min_enabled = 0
 	_shell.arena_box.add_child(picker)
 	picker.set_extra_actions([
 		{"id": "order", "label": "REIHENFOLGE: ZUFÄLLIG" if _menu.config.random_order else "REIHENFOLGE: DER REIHE NACH"},
