@@ -86,15 +86,27 @@ func _ready() -> void:
 	_rng.randomize()
 	var had_settings := FileAccess.file_exists(SETTINGS_PATH)
 	_menu.config.load_from(SETTINGS_PATH, [] as Array[String])
+	var slot_modes: Array[Dictionary] = []
 	if not had_settings:
-		var slot_defaults := ArcadeDefaults.detect_slot_modes(4)
+		slot_modes = ArcadeDefaults.detect_slot_modes(4)
+	else:
+		var saved_modes: Array[Dictionary] = []
 		for i in range(4):
-			if slot_defaults[i]["kind"] == "gamepad":
-				_menu.config.slots[i] = GameConfig.Controller.PAD_1 + int(slot_defaults[i]["device"])
-			elif slot_defaults[i]["kind"] == "keyboard":
-				_menu.config.slots[i] = GameConfig.Controller.KEYBOARD_1
+			var ctrl: int = _menu.config.slots[i]
+			if ctrl >= GameConfig.Controller.PAD_1 and ctrl <= GameConfig.Controller.PAD_4:
+				saved_modes.append({"kind": "gamepad", "device": ctrl - GameConfig.Controller.PAD_1})
+			elif ctrl == GameConfig.Controller.KEYBOARD_1 or ctrl == GameConfig.Controller.KEYBOARD_2:
+				saved_modes.append({"kind": "keyboard", "device": 0 if ctrl == GameConfig.Controller.KEYBOARD_1 else 1})
 			else:
-				_menu.config.slots[i] = GameConfig.Controller.AI
+				saved_modes.append({"kind": "bot", "device": -1})
+		slot_modes = ArcadeDefaults.reconcile_slot_modes(saved_modes)
+	for i in range(4):
+		if slot_modes[i]["kind"] == "gamepad":
+			_menu.config.slots[i] = GameConfig.Controller.PAD_1 + int(slot_modes[i]["device"])
+		elif slot_modes[i]["kind"] == "keyboard":
+			_menu.config.slots[i] = GameConfig.Controller.KEYBOARD_1 if int(slot_modes[i]["device"]) == 0 else GameConfig.Controller.KEYBOARD_2
+		else:
+			_menu.config.slots[i] = GameConfig.Controller.AI
 	_menu.config.external_map_dir = GameConfig.ensure_default_map_dir(_menu.config.external_map_dir)
 	_menu.config.save_to(SETTINGS_PATH)
 	_rebuild_catalog()
