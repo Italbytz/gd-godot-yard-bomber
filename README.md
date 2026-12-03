@@ -1,4 +1,4 @@
-# ClanBomber Godot
+# Couch Bomber (Godot 4 — ClanBomber-inspired)
 
 Die Arcade-Ansichten zeigen einzelne Matchergebnisse und eine ewige Rangliste nach Siegen mit Kills, Punkten und Runden menschlicher Spieler. Beide beginnen neu; alte Daten bleiben erhalten.
 

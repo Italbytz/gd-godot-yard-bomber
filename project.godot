@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 
-config/name="ClanBomber Godot"
+config/name="Couch Bomber"
 config/version="0.2.3"
 run/main_scene="res://scenes/main.tscn"
 config/icon="res://assets/icon.png"

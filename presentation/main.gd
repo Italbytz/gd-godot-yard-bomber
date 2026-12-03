@@ -885,7 +885,7 @@ func _debug_spawn_extras() -> void:
 
 
 func _build_couch_ui() -> void:
-	_shell = ArcadeMenuShell.new("CLANBOMBER")
+	_shell = ArcadeMenuShell.new("COUCH BOMBER")
 	_shell.auto_lobby_music = false
 	_shell.apply_theme_preset(ArcadeTheme.Preset.CRIMSON)
 	if _shell._title_lbl:
