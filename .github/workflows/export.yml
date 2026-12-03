@@ -43,15 +43,15 @@ jobs:
 
       - name: Export Windows Desktop
         run: |
-          godot --headless --export-release "Windows Desktop" builds/windows/ClanBomber.exe || test -f builds/windows/ClanBomber.exe
+          godot --headless --export-release "Windows Desktop" builds/windows/YardBomber.exe || test -f builds/windows/YardBomber.exe
 
       - name: Export Linux
         run: |
-          godot --headless --export-release "Linux" builds/linux/ClanBomber.x86_64 || test -f builds/linux/ClanBomber.x86_64
+          godot --headless --export-release "Linux" builds/linux/YardBomber.x86_64 || test -f builds/linux/YardBomber.x86_64
 
       - name: Export macOS
         run: |
-          godot --headless --export-release "macOS" builds/macos/ClanBomber.zip || test -f builds/macos/ClanBomber.zip
+          godot --headless --export-release "macOS" builds/macos/YardBomber.zip || test -f builds/macos/YardBomber.zip
 
       - name: Export Web (HTML5)
         run: |
@@ -59,44 +59,44 @@ jobs:
 
       - name: Package ZIP Archives
         run: |
-          cd builds/windows && zip -r ../../ClanBomber-Windows.zip ClanBomber.exe && cd ../..
-          cd builds/linux && zip -r ../../ClanBomber-Linux.zip ClanBomber.x86_64 && cd ../..
-          cp builds/macos/ClanBomber.zip ClanBomber-macOS.zip
-          cd builds/web && zip -r ../../ClanBomber-Web.zip . && cd ../..
+          cd builds/windows && zip -r ../../YardBomber-Windows.zip YardBomber.exe && cd ../..
+          cd builds/linux && zip -r ../../YardBomber-Linux.zip YardBomber.x86_64 && cd ../..
+          cp builds/macos/YardBomber.zip YardBomber-macOS.zip
+          cd builds/web && zip -r ../../YardBomber-Web.zip . && cd ../..
 
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ClanBomber-Windows
-          path: ClanBomber-Windows.zip
+          name: YardBomber-Windows
+          path: YardBomber-Windows.zip
 
       - name: Upload Linux Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ClanBomber-Linux
-          path: ClanBomber-Linux.zip
+          name: YardBomber-Linux
+          path: YardBomber-Linux.zip
 
       - name: Upload macOS Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ClanBomber-macOS
-          path: ClanBomber-macOS.zip
+          name: YardBomber-macOS
+          path: YardBomber-macOS.zip
 
       - name: Upload Web Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ClanBomber-Web
-          path: ClanBomber-Web.zip
+          name: YardBomber-Web
+          path: YardBomber-Web.zip
 
       - name: Create GitHub Release (on tag)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            ClanBomber-Windows.zip
-            ClanBomber-Linux.zip
-            ClanBomber-macOS.zip
-            ClanBomber-Web.zip
+            YardBomber-Windows.zip
+            YardBomber-Linux.zip
+            YardBomber-macOS.zip
+            YardBomber-Web.zip
           generate_release_notes: true
           draft: false
           prerelease: true

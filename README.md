@@ -1,4 +1,4 @@
-# Couch Bomber (Godot 4 — ClanBomber-inspired)
+# Yard Bomber (Godot 4 — YardBomber-inspired)
 
 Die Arcade-Ansichten zeigen einzelne Matchergebnisse und eine ewige Rangliste nach Siegen mit Kills, Punkten und Runden menschlicher Spieler. Beide beginnen neu; alte Daten bleiben erhalten.
 
@@ -96,10 +96,10 @@ Das Projekt ist mit Export-Presets (`export_presets.cfg`) für **Windows Desktop
 - **Lokaler Export:**  
   Im Godot-Editor über `Projekt` $\to$ `Exportieren...` oder auf der Kommandozeile:
   ```sh
-  godot --headless --export-debug "iOS" "builds/ios/ClanBomber.xcodeproj"
+  godot --headless --export-debug "iOS" "builds/ios/YardBomber.xcodeproj"
   ```
   ```bash
-  godot --headless --export-release "Windows Desktop" builds/windows/ClanBomber.exe
+  godot --headless --export-release "Windows Desktop" builds/windows/YardBomber.exe
   ```
 - **Automatisierte Builds via GitHub Actions:**  
   Unter `.github/workflows/export.yml` ist ein Workflow eingerichtet:
