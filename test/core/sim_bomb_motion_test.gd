@@ -137,7 +137,7 @@ func test_throw_needs_glove_and_standing_still() -> void:
 	assert_bool(bomb.flying).is_true()
 
 
-func test_throw_stops_before_wall_and_box() -> void:
+func test_throw_stops_before_wall_and_flies_over_box() -> void:
 	var world := _world()
 	var p := world.add_player(1, Vector2i(13, 2))
 	p.can_glove = true
@@ -154,7 +154,7 @@ func test_throw_stops_before_wall_and_box() -> void:
 	var bomb2 := world2.action_bomb(1)
 	world2.action_bomb(1)
 	_run(world2, 2000)
-	assert_that(bomb2.cell).is_equal(Vector2i(3, 2))
+	assert_that(bomb2.cell).is_equal(Vector2i(6, 2))
 
 
 func test_throw_into_adjacent_wall_does_nothing() -> void:

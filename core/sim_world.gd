@@ -139,7 +139,7 @@ func kick_bomb(bomb: SimBomb, dir: Vector2i) -> void:
 	bomb_kicked.emit(bomb)
 
 
-# Wirft die Bombe bis zu THROW_FIELDS Zellen weit. Wände und Boxen halten sie vorher an. Gibt zurück, ob sie fliegt.
+# Wirft die Bombe bis zu THROW_FIELDS Zellen weit. Nur unzerstörbare Wände halten sie vorher an (wie im Original-ClanBomber fliegt sie über Boxen hinweg).
 func throw_bomb(bomb: SimBomb, dir: Vector2i) -> bool:
 	if bomb.flying:
 		return false
@@ -159,7 +159,8 @@ func throw_bomb(bomb: SimBomb, dir: Vector2i) -> bool:
 func _free_fields(origin: Vector2i, dir: Vector2i, max_fields: int) -> int:
 	var count := 0
 	for i in range(1, max_fields + 1):
-		if board.is_blocking(origin + dir * i):
+		var cell := origin + dir * i
+		if not board.in_bounds(cell) or board.get_tile(cell) == SimTile.Type.WALL:
 			break
 		count += 1
 	return count
