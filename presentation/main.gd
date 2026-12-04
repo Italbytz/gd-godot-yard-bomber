@@ -20,6 +20,7 @@ const ArcadeDefaults = preload("res://addons/arcade_ui/arcade_defaults.gd")
 const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
 const ArcadeRankings = preload("res://addons/arcade_ui/arcade_rankings.gd")
 const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
+const ArcadeSplashOverlay = preload("res://addons/arcade_ui/arcade_splash_overlay.gd")
 const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
 const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.gd")
 const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
@@ -79,6 +80,7 @@ var _vignette: TextureRect
 
 
 func _ready() -> void:
+	add_child(ArcadeSplashOverlay.new())
 	_setup_audio()
 	add_child(_bgm)
 	var custom_menu := "res://assets/audio/music/music_menu_custom.ogg"
