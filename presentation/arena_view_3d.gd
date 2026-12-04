@@ -82,6 +82,54 @@ var _box_mesh := BoxMesh.new()
 var _bomb_mesh := SphereMesh.new()
 var _materials: Dictionary = {}
 var _effects := Effects3D.new()
+var _light: DirectionalLight3D
+var _env: Environment
+var _theme_id: String = "classic"
+
+const THEMES := {
+	"classic": {
+		"floor_color": Color.WHITE,
+		"light_color": Color.WHITE,
+		"light_energy": 1.0,
+		"ambient_color": Color(0.75, 0.75, 0.85),
+		"ambient_energy": 0.9,
+		"bg_color": Color("1b1b24"),
+		"glow_intensity": 0.8,
+		"glow_bloom": 0.1,
+		"arrow_emission": Color("ff9922"),
+		"trap_emission": Color("cc2266"),
+		"wall_tint": Color.WHITE,
+		"box_tint": Color.WHITE,
+	},
+	"kingston_yard": {
+		"floor_color": Color(0.32, 0.82, 0.38),
+		"light_color": Color(1.0, 0.92, 0.72),
+		"light_energy": 1.25,
+		"ambient_color": Color(0.62, 0.86, 0.60),
+		"ambient_energy": 1.05,
+		"bg_color": Color("142818"),
+		"glow_intensity": 0.65,
+		"glow_bloom": 0.12,
+		"arrow_emission": Color(1.0, 0.82, 0.05),
+		"trap_emission": Color(0.0, 0.75, 0.30),
+		"wall_tint": Color(0.88, 0.78, 0.60),
+		"box_tint": Color(1.0, 0.88, 0.56),
+	},
+	"cyber_neon": {
+		"floor_color": Color(0.22, 0.28, 0.48),
+		"light_color": Color(0.78, 0.58, 1.0),
+		"light_energy": 1.15,
+		"ambient_color": Color(0.35, 0.30, 0.68),
+		"ambient_energy": 1.15,
+		"bg_color": Color("0b0c1c"),
+		"glow_intensity": 1.1,
+		"glow_bloom": 0.25,
+		"arrow_emission": Color(0.0, 0.95, 1.0),
+		"trap_emission": Color(1.0, 0.15, 0.65),
+		"wall_tint": Color(0.48, 0.58, 0.92),
+		"box_tint": Color(0.55, 0.88, 1.0),
+	},
+}
 
 var effects: Effects3D:
 	get: return _effects
@@ -112,35 +160,36 @@ func _setup_environment() -> void:
 	camera.rotation.x = -pitch
 	add_child(_effects)
 	_effects.attach_camera(camera)
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-60, -30, 0)
-	light.shadow_enabled = true
-	add_child(light)
-	var env := Environment.new()
+	_light = DirectionalLight3D.new()
+	_light.rotation_degrees = Vector3(-60, -30, 0)
+	_light.shadow_enabled = true
+	add_child(_light)
+	_env = Environment.new()
 	var sky_tex := load("res://assets/textures/sky/sky_clouds.png") as Texture2D
 	if sky_tex != null:
 		var sky_mat := PanoramaSkyMaterial.new()
 		sky_mat.panorama = sky_tex
 		var sky := Sky.new()
 		sky.sky_material = sky_mat
-		env.background_mode = Environment.BG_SKY
-		env.sky = sky
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-		env.ambient_light_sky_contribution = 0.5
-		env.ambient_light_energy = 0.9
+		_env.background_mode = Environment.BG_SKY
+		_env.sky = sky
+		_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		_env.ambient_light_sky_contribution = 0.5
+		_env.ambient_light_energy = 0.9
 	else:
-		env.background_mode = Environment.BG_COLOR
-		env.background_color = Color("1b1b24")
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color(0.75, 0.75, 0.85)
-		env.ambient_light_energy = 0.7
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.glow_enabled = true
-	env.glow_intensity = 0.8
-	env.glow_bloom = 0.1
+		_env.background_mode = Environment.BG_COLOR
+		_env.background_color = Color("1b1b24")
+		_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		_env.ambient_light_color = Color(0.75, 0.75, 0.85)
+		_env.ambient_light_energy = 0.7
+	_env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	_env.glow_enabled = true
+	_env.glow_intensity = 0.8
+	_env.glow_bloom = 0.1
 	var world_env := WorldEnvironment.new()
-	world_env.environment = env
+	world_env.environment = _env
 	add_child(world_env)
+	_apply_theme_to_environment()
 
 
 func bind(p_world: SimWorld) -> void:
@@ -345,6 +394,7 @@ func _make_wall(cell: Vector2i) -> void:
 	var wall: Node3D = WALL_SCENE.instantiate()
 	wall.scale = Vector3(0.98, 1.0, 0.98)
 	wall.position = Vector3(cell.x + 0.5, 0, cell.y + 0.5)
+	_tint_meshes(wall, _theme_data()["wall_tint"])
 	_static_root.add_child(wall)
 	_walls[cell] = wall
 
@@ -363,6 +413,7 @@ func _make_tile_root(cell: Vector2i, tile: int) -> void:
 			var crate: Node3D = BOX_SCENE.instantiate()
 			crate.scale = Vector3.ONE * 1.75
 			crate.position = root.position
+			_tint_meshes(crate, _theme_data()["box_tint"])
 			add_child(crate)
 			_boxes[cell] = crate
 		SimTile.Type.ICE:
@@ -878,14 +929,59 @@ func _ice_material() -> StandardMaterial3D:
 	return material
 
 
+func _theme_data() -> Dictionary:
+	return THEMES.get(_theme_id, THEMES["classic"])
+
+
+func set_theme(theme_id: String) -> void:
+	var next_id := theme_id if THEMES.has(theme_id) else "classic"
+	if _theme_id == next_id:
+		return
+	_theme_id = next_id
+	_materials.clear()
+	_apply_theme_to_environment()
+	if world != null:
+		_build_board()
+
+
+func _apply_theme_to_environment() -> void:
+	var t := _theme_data()
+	if _light != null:
+		_light.light_color = t["light_color"]
+		_light.light_energy = float(t["light_energy"])
+	if _env != null:
+		_env.background_color = t["bg_color"]
+		_env.ambient_light_color = t["ambient_color"]
+		_env.ambient_light_energy = float(t["ambient_energy"])
+		_env.glow_intensity = float(t["glow_intensity"])
+		_env.glow_bloom = float(t["glow_bloom"])
+
+
+func _tint_meshes(node: Node, tint: Color) -> void:
+	if tint == Color.WHITE:
+		return
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null:
+			for s in range(mi.mesh.get_surface_count()):
+				var mat := mi.get_active_material(s)
+				if mat is StandardMaterial3D:
+					var dup := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+					dup.albedo_color = dup.albedo_color * tint
+					mi.set_surface_override_material(s, dup)
+	for ch in node.get_children():
+		_tint_meshes(ch, tint)
+
+
 func _floor_material() -> StandardMaterial3D:
-	var key := "tile_floor"
+	var key := "tile_floor_%s" % _theme_id
 	if _materials.has(key):
 		return _materials[key]
 	var material := StandardMaterial3D.new()
 	var tex := load("res://assets/textures/tiles/tile_floor.png") as Texture2D
 	if tex != null:
 		material.albedo_texture = tex
+	material.albedo_color = _theme_data()["floor_color"]
 	material.roughness = 0.85
 	material.metallic = 0.05
 	material.uv1_triplanar = true
@@ -896,7 +992,7 @@ func _floor_material() -> StandardMaterial3D:
 
 
 func _arrow_material() -> StandardMaterial3D:
-	var key := "tile_arrow"
+	var key := "tile_arrow_%s" % _theme_id
 	if _materials.has(key):
 		return _materials[key]
 	var material := StandardMaterial3D.new()
@@ -908,14 +1004,14 @@ func _arrow_material() -> StandardMaterial3D:
 	material.specular = 0.5
 	material.emission_enabled = true
 	material.emission_texture = tex
-	material.emission = Color("ff9922")
+	material.emission = _theme_data()["arrow_emission"]
 	material.emission_energy_multiplier = 0.85
 	_materials[key] = material
 	return material
 
 
 func _trap_material() -> StandardMaterial3D:
-	var key := "tile_trap"
+	var key := "tile_trap_%s" % _theme_id
 	if _materials.has(key):
 		return _materials[key]
 	var material := StandardMaterial3D.new()
@@ -927,7 +1023,7 @@ func _trap_material() -> StandardMaterial3D:
 	material.specular = 0.5
 	material.emission_enabled = true
 	material.emission_texture = tex
-	material.emission = Color("cc2266")
+	material.emission = _theme_data()["trap_emission"]
 	material.emission_energy_multiplier = 0.65
 	_materials[key] = material
 	return material

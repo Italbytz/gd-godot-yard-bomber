@@ -368,3 +368,22 @@ func test_sim_world_uses_configured_bomb_countdown() -> void:
 	assert_object(bomb).is_not_null()
 	assert_int(bomb.timer_ms).is_equal(1500)
 
+
+func test_arena_theme_cycle_and_persistence() -> void:
+	var config := GameConfig.new()
+	assert_str(config.arena_theme).is_equal("classic")
+	config.cycle_arena_theme(1)
+	assert_str(config.arena_theme).is_equal("kingston_yard")
+	config.cycle_arena_theme(1)
+	assert_str(config.arena_theme).is_equal("cyber_neon")
+	config.cycle_arena_theme(1)
+	assert_str(config.arena_theme).is_equal("classic")
+
+	config.cycle_arena_theme(1)
+	var path := "user://test_arena_theme_config.cfg"
+	config.save_to(path)
+	var loaded := GameConfig.new()
+	loaded.load_from(path, [] as Array[String])
+	assert_str(loaded.arena_theme).is_equal("kingston_yard")
+	DirAccess.remove_absolute(path)
+

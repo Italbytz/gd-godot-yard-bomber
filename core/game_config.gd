@@ -65,6 +65,13 @@ var _last_music_volume: int = 4
 var _last_sfx_volume: int = 4
 var screen_shake: int = 2 # 0 = Aus (0%), 1 = 50%, 2 = 100%
 const SHAKE_LEVELS: Array[String] = ["0 %", "50 %", "100 %"]
+const ARENA_THEMES: Array[String] = ["classic", "kingston_yard", "cyber_neon"]
+const ARENA_THEME_NAMES := {
+	"classic": "Classic Dungeon",
+	"kingston_yard": "Kingston Yard (Jamaika)",
+	"cyber_neon": "Cyber Neon",
+}
+var arena_theme: String = "classic"
 
 
 # --- Externe Kartenordner ---
@@ -401,6 +408,21 @@ func shake_label() -> String:
 	return SHAKE_LEVELS[screen_shake]
 
 
+func cycle_arena_theme(step: int = 1, wrap: bool = true) -> void:
+	var idx := ARENA_THEMES.find(arena_theme)
+	if idx < 0:
+		idx = 0
+	if wrap:
+		idx = posmod(idx + step, ARENA_THEMES.size())
+	else:
+		idx = clampi(idx + step, 0, ARENA_THEMES.size() - 1)
+	arena_theme = ARENA_THEMES[idx]
+
+
+func arena_theme_label() -> String:
+	return str(ARENA_THEME_NAMES.get(arena_theme, "Classic Dungeon"))
+
+
 # --- Speichern und Laden ---
 
 func save_to(path: String) -> Error:
@@ -419,6 +441,7 @@ func save_to(path: String) -> Error:
 	file.set_value("audio", "music", music_volume)
 	file.set_value("audio", "sfx", sfx_volume)
 	file.set_value("video", "screen_shake", screen_shake)
+	file.set_value("video", "arena_theme", arena_theme)
 	return file.save(path)
 
 
@@ -460,6 +483,8 @@ func load_from(path: String, known_maps: Array[String]) -> void:
 	music_volume = clampi(int(file.get_value("audio", "music", music_volume)), 0, VOLUME_LEVELS.size() - 1)
 	sfx_volume = clampi(int(file.get_value("audio", "sfx", sfx_volume)), 0, VOLUME_LEVELS.size() - 1)
 	screen_shake = clampi(int(file.get_value("video", "screen_shake", screen_shake)), 0, SHAKE_LEVELS.size() - 1)
+	var saved_theme := str(file.get_value("video", "arena_theme", arena_theme))
+	arena_theme = saved_theme if ARENA_THEMES.has(saved_theme) else "classic"
 	if music_volume > 0:
 		_last_music_volume = music_volume
 	if sfx_volume > 0:
