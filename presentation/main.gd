@@ -55,6 +55,7 @@ var _rankings := ArcadeRankings.new("clanbomber")
 var _rankings_eternal := false
 var _shell: ArcadeMenuShell
 var _pause_overlay: ArcadePauseOverlay
+var _pause_theme_btn: Button
 var _match_over_overlay: ArcadeMatchOverOverlay
 var _name_modal: ArcadeNameModal
 var _slot_cards: Array[ArcadePlayerCard] = []
@@ -1109,6 +1110,12 @@ func _build_couch_ui() -> void:
 
 	# Pause & MatchOver & NameModal
 	_pause_overlay = ArcadePauseOverlay.new()
+	_pause_theme_btn = _pause_overlay.add_custom_button("ARENA-THEME: %s" % _menu.config.arena_theme_label().to_upper(), func() -> void:
+		_menu.config.cycle_arena_theme(1)
+		if view3d:
+			view3d.set_theme(_menu.config.arena_theme)
+		_refresh_couch_shell()
+	)
 	_pause_overlay.resumed.connect(_resume_game)
 	_pause_overlay.restarted.connect(_start_match)
 	_pause_overlay.returned_to_lobby.connect(_open_menu)
@@ -1359,6 +1366,8 @@ func _refresh_couch_shell() -> void:
 		_match_shake_btn.text = "SCREEN-SHAKE: %s" % GameConfig.SHAKE_LEVELS[_menu.config.screen_shake]
 	if _match_theme_btn:
 		_match_theme_btn.text = "◀ ARENA-THEME: %s ▶" % _menu.config.arena_theme_label().to_upper()
+	if _pause_theme_btn:
+		_pause_theme_btn.text = "ARENA-THEME: %s" % _menu.config.arena_theme_label().to_upper()
 	_shell.set_summary("%d Mensch(en) + %d KI-Bot(s)   •   Punkte: %d   •   %d s" % [humans, bots, _menu.config.points_to_win, _menu.config.round_time_s])
 
 
