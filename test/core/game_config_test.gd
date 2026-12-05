@@ -375,6 +375,8 @@ func test_arena_theme_cycle_and_persistence() -> void:
 	config.cycle_arena_theme(1)
 	assert_str(config.arena_theme).is_equal("kingston_yard")
 	config.cycle_arena_theme(1)
+	assert_str(config.arena_theme).is_equal("soundsystem_yard")
+	config.cycle_arena_theme(1)
 	assert_str(config.arena_theme).is_equal("cyber_neon")
 	config.cycle_arena_theme(1)
 	assert_str(config.arena_theme).is_equal("classic")

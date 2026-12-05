@@ -81,6 +81,7 @@ var _hurry_music: AudioStream
 const THEME_MUSIC_PATHS := {
 	"classic": "res://assets/audio/music/music_classic.ogg",
 	"kingston_yard": "res://assets/audio/music/music_kingston_yard.ogg",
+	"soundsystem_yard": "res://assets/audio/music/music_soundsystem_yard.ogg",
 	"cyber_neon": "res://assets/audio/music/music_cyber_neon.ogg",
 }
 var _vignette: TextureRect

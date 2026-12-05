@@ -65,10 +65,11 @@ var _last_music_volume: int = 4
 var _last_sfx_volume: int = 4
 var screen_shake: int = 2 # 0 = Aus (0%), 1 = 50%, 2 = 100%
 const SHAKE_LEVELS: Array[String] = ["0 %", "50 %", "100 %"]
-const ARENA_THEMES: Array[String] = ["classic", "kingston_yard", "cyber_neon"]
+const ARENA_THEMES: Array[String] = ["classic", "kingston_yard", "soundsystem_yard", "cyber_neon"]
 const ARENA_THEME_NAMES := {
 	"classic": "Classic Dungeon",
 	"kingston_yard": "Kingston Yard (Jamaika)",
+	"soundsystem_yard": "Soundsystem Yard (Dancehall)",
 	"cyber_neon": "Cyber Neon",
 }
 var arena_theme: String = "classic"
