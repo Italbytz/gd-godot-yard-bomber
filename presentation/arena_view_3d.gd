@@ -90,6 +90,7 @@ const THEMES := {
 	"classic": {
 		"floor_color": Color.WHITE,
 		"floor_texture": "res://assets/textures/tiles/tile_floor.png",
+		"sky_texture": "res://assets/textures/sky/sky_clouds.png",
 		"wall_scene": "",
 		"box_scene": "",
 		"light_color": Color.WHITE,
@@ -107,6 +108,7 @@ const THEMES := {
 	"kingston_yard": {
 		"floor_color": Color(0.24, 0.76, 0.32),
 		"floor_texture": "res://assets/textures/tiles/tile_floor_kingston_yard.png",
+		"sky_texture": "res://assets/textures/sky/sky_kingston_yard.png",
 		"wall_scene": "",
 		"box_scene": "",
 		"light_color": Color(1.0, 0.90, 0.65),
@@ -124,6 +126,7 @@ const THEMES := {
 	"cyber_neon": {
 		"floor_color": Color.WHITE,
 		"floor_texture": "res://assets/textures/tiles/tile_floor_cyber_neon.png",
+		"sky_texture": "res://assets/textures/sky/sky_cyber_neon.png",
 		"wall_scene": "",
 		"box_scene": "",
 		"light_color": Color(0.72, 0.48, 1.0),
@@ -972,6 +975,16 @@ func _apply_theme_to_environment() -> void:
 		_light.light_color = t["light_color"]
 		_light.light_energy = float(t["light_energy"])
 	if _env != null:
+		var sky_path := str(t.get("sky_texture", "res://assets/textures/sky/sky_clouds.png"))
+		if sky_path != "" and ResourceLoader.exists(sky_path):
+			var sky_tex := load(sky_path) as Texture2D
+			if sky_tex != null:
+				var sky_mat := PanoramaSkyMaterial.new()
+				sky_mat.panorama = sky_tex
+				var sky := Sky.new()
+				sky.sky_material = sky_mat
+				_env.background_mode = Environment.BG_SKY
+				_env.sky = sky
 		_env.background_color = t["bg_color"]
 		_env.ambient_light_color = t["ambient_color"]
 		_env.ambient_light_energy = float(t["ambient_energy"])
