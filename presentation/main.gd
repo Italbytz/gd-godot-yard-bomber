@@ -1078,38 +1078,11 @@ func _build_couch_ui() -> void:
 
 	# Subpage: EXTRA (Bestenliste)
 	_shell.enable_extra_page("BESTENLISTE")
-	var lb_scroll := ScrollContainer.new()
-	lb_scroll.follow_focus = true
-	lb_scroll.custom_minimum_size = Vector2(740, 220)
-	lb_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	lb_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_shell.extra_box.add_child(lb_scroll)
-	var lb_box := VBoxContainer.new()
-	lb_box.name = "LbBox"
-	lb_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lb_box.add_theme_constant_override("separation", 6)
-	lb_scroll.add_child(lb_box)
-	_populate_rankings(lb_box)
-	var lb_toggle := Button.new()
-	lb_toggle.text = "ANSICHT WECHSELN"
-	lb_toggle.custom_minimum_size = Vector2(280, 42)
-	lb_toggle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	lb_toggle.pressed.connect(func() -> void:
-		_rankings_eternal = not _rankings_eternal
-		lb_toggle.text = "ANSICHT: EWIG" if _rankings_eternal else "ANSICHT: HIGHSCORES"
-		_populate_rankings(lb_box)
-	)
-	_shell.extra_box.add_child(lb_toggle)
-	var lb_reset := Button.new()
-	lb_reset.text = "BESTENLISTE ZURÜCKSETZEN"
-	lb_reset.custom_minimum_size = Vector2(280, 42)
-	lb_reset.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	lb_reset.pressed.connect(func() -> void:
-		_rankings.reset_all()
-		_populate_rankings(lb_box)
-	)
-	_shell.extra_box.add_child(lb_reset)
-	_shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_toggle, lb_reset])
+	const ArcadeLeaderboardView = preload("res://addons/arcade_ui/arcade_leaderboard_view.gd")
+	var lb_view := ArcadeLeaderboardView.new()
+	lb_view.setup(_rankings, {"wins": "SIEGE", "kills": "KILLS", "points": "PUNKTE", "rounds": "RUNDEN"}, "wins", "points")
+	_shell.extra_box.add_child(lb_view)
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_view.toggle_btn, lb_view.reset_btn])
 
 	# Pause & MatchOver & NameModal
 	_pause_overlay = ArcadePauseOverlay.new()
