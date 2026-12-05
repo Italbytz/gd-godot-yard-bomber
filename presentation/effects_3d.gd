@@ -36,7 +36,7 @@ func add_shake(amount: float) -> void:
 
 
 func hitstop(duration_s := 0.038, time_scale := 0.05) -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or Engine.time_scale > 1.0:
 		return
 	_hitstop_token += 1
 	var token := _hitstop_token

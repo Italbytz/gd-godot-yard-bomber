@@ -43,6 +43,8 @@ var _match := SimMatch.new()
 var _scoreboard := Scoreboard.new()
 var _round_over := false
 var _intro := false
+var _fast_forward := false
+var _ff_btn: Button
 var _hurry_started := false
 var _hurry_beep_at := 0
 var _hurry_threshold_ms := HURRY_LIMIT_MS
@@ -142,6 +144,7 @@ func _ready() -> void:
 	_touch_overlay.bomb_pressed.connect(_on_touch_bomb)
 	_touch_overlay.pause_pressed.connect(_on_touch_pause)
 	$UI.add_child(_touch_overlay)
+	_build_fast_forward_ui()
 	_build_couch_ui()
 	_menu.start_requested.connect(_start_match)
 	_menu.resume_requested.connect(_resume_game)
@@ -268,7 +271,7 @@ func _open_menu() -> void:
 		get_tree().paused = false
 	if _match_over_overlay:
 		_match_over_overlay.visible = false
-	Engine.time_scale = 1.0
+	_set_fast_forward(false)
 	if view3d != null and view3d.effects != null:
 		view3d.effects.cancel_hitstop()
 	if _vignette != null:
@@ -287,7 +290,7 @@ func _resume_game() -> void:
 		_shell.visible = false
 	if _touch_overlay:
 		_touch_overlay.set_gameplay_active(true)
-	Engine.time_scale = 1.0
+	_set_fast_forward(false)
 	if view3d != null and view3d.effects != null:
 		view3d.effects.cancel_hitstop()
 	_menu.config.save_to(SETTINGS_PATH)
@@ -437,12 +440,16 @@ func _physics_process(delta: float) -> void:
 	_clock_ms += delta * 1000.0
 	var whole := int(_clock_ms)
 	_clock_ms -= whole
-	for ai: SimAI in _ais.values():
-		ai.update(_world, whole)
-	_world.tick(whole)
+	while whole > 0:
+		var step_ms := mini(whole, 20)
+		whole -= step_ms
+		for ai: SimAI in _ais.values():
+			ai.update(_world, step_ms)
+		_world.tick(step_ms)
 	_update_hurry()
 	_update_countdown()
 	_check_round_end()
+	_update_fast_forward_state()
 
 
 func _input(event: InputEvent) -> void:
@@ -480,6 +487,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if _world != null:
+			_set_fast_forward(false)
 			if _touch_overlay:
 				_touch_overlay.set_gameplay_active(false)
 			if _pause_overlay:
@@ -510,6 +518,21 @@ func _input(event: InputEvent) -> void:
 		return
 	if _world == null or _intro:
 		return
+
+	if _can_fast_forward():
+		var toggle_ff := false
+		if event is InputEventKey:
+			var ff_key := event as InputEventKey
+			var ff_code := ff_key.physical_keycode if ff_key.keycode == 0 else ff_key.keycode
+			if ff_code in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+				toggle_ff = true
+		elif event is InputEventJoypadButton:
+			if (event as InputEventJoypadButton).button_index == JOY_BUTTON_A:
+				toggle_ff = true
+		if toggle_ff:
+			_toggle_fast_forward()
+			get_viewport().set_input_as_handled()
+			return
 
 	if event is InputEventKey:
 		var key := event as InputEventKey
@@ -616,7 +639,7 @@ func _start_match() -> void:
 	_scoreboard.visible = false
 	if _touch_overlay:
 		_touch_overlay.set_gameplay_active(true)
-	Engine.time_scale = 1.0
+	_set_fast_forward(false)
 	if view3d != null and view3d.effects != null:
 		view3d.effects.cancel_hitstop()
 	_stop_all_rumble()
@@ -861,7 +884,7 @@ func _check_round_end() -> void:
 		_touch_overlay.set_gameplay_active(false)
 	if _vignette != null:
 		_vignette.modulate.a = 0.0
-	Engine.time_scale = 1.0
+	_set_fast_forward(false)
 	if view3d != null and view3d.effects != null:
 		view3d.effects.cancel_hitstop()
 	_stop_all_rumble()
@@ -1337,3 +1360,69 @@ func _refresh_couch_shell() -> void:
 	if _match_theme_btn:
 		_match_theme_btn.text = "◀ ARENA-THEME: %s ▶" % _menu.config.arena_theme_label().to_upper()
 	_shell.set_summary("%d Mensch(en) + %d KI-Bot(s)   •   Punkte: %d   •   %d s" % [humans, bots, _menu.config.points_to_win, _menu.config.round_time_s])
+
+
+func _build_fast_forward_ui() -> void:
+	_ff_btn = Button.new()
+	_ff_btn.name = "FastForwardButton"
+	_ff_btn.focus_mode = Control.FOCUS_NONE
+	_ff_btn.visible = false
+	_ff_btn.anchor_left = 0.5
+	_ff_btn.anchor_right = 0.5
+	_ff_btn.anchor_top = 1.0
+	_ff_btn.anchor_bottom = 1.0
+	_ff_btn.offset_left = -210.0
+	_ff_btn.offset_right = 210.0
+	_ff_btn.offset_top = -62.0
+	_ff_btn.offset_bottom = -16.0
+	_ff_btn.add_theme_font_size_override("font_size", 18)
+	_ff_btn.add_theme_color_override("font_color", Color(1.0, 0.96, 0.78))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.11, 0.17, 0.88)
+	sb.border_color = Color(1.0, 0.80, 0.25, 0.95)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	_ff_btn.add_theme_stylebox_override("normal", sb)
+	_ff_btn.add_theme_stylebox_override("hover", sb)
+	_ff_btn.add_theme_stylebox_override("pressed", sb)
+	_ff_btn.pressed.connect(_toggle_fast_forward)
+	$UI.add_child(_ff_btn)
+	_set_fast_forward(false)
+
+
+func _can_fast_forward() -> bool:
+	if _world == null or _round_over or _intro or _scoreboard.visible:
+		return false
+	if (_shell != null and _shell.visible) or (_pause_overlay != null and _pause_overlay.visible) or (_match_over_overlay != null and _match_over_overlay.visible):
+		return false
+	var alive_humans := 0
+	var total_alive := 0
+	for id: int in _world.players:
+		var p: SimPlayer = _world.players[id]
+		if p.alive:
+			total_alive += 1
+			if not _ais.has(id):
+				alive_humans += 1
+	return alive_humans == 0 and total_alive >= 2
+
+
+func _set_fast_forward(enabled: bool) -> void:
+	_fast_forward = enabled
+	Engine.time_scale = 6.0 if _fast_forward else 1.0
+	if _ff_btn:
+		_ff_btn.text = "⏩ ZEITRAFFER 6× AKTIV  [SPACE / A]" if _fast_forward else "⏩ VORSPULEN (6×)  [SPACE / A]"
+
+
+func _toggle_fast_forward() -> void:
+	if not _can_fast_forward():
+		_set_fast_forward(false)
+		return
+	_set_fast_forward(not _fast_forward)
+
+
+func _update_fast_forward_state() -> void:
+	var can_ff := _can_fast_forward()
+	if not can_ff and _fast_forward:
+		_set_fast_forward(false)
+	if _ff_btn:
+		_ff_btn.visible = can_ff
