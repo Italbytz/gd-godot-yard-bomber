@@ -149,24 +149,25 @@ const THEMES := {
 		"slab_tint": Color(0.28, 0.24, 0.26),
 	},
 	"cyber_neon": {
-		"floor_color": Color.WHITE,
+		"floor_color": Color(0.75, 0.78, 0.90),
 		"floor_texture": "res://assets/textures/tiles/tile_floor_cyber_neon.png",
 		"sky_texture": "res://assets/textures/sky/sky_cyber_neon.png",
 		"wall_scene": "",
 		"box_scene": "",
-		"light_color": Color(0.72, 0.48, 1.0),
-		"light_energy": 1.2,
-		"ambient_color": Color(0.28, 0.22, 0.65),
-		"ambient_energy": 1.2,
+		"light_color": Color(0.68, 0.52, 0.95),
+		"light_energy": 1.05,
+		"ambient_color": Color(0.24, 0.20, 0.52),
+		"ambient_energy": 1.0,
 		"bg_color": Color("070816"),
-		"glow_intensity": 1.25,
-		"glow_bloom": 0.32,
-		"arrow_emission": Color(0.0, 1.0, 1.0),
-		"trap_emission": Color(1.0, 0.12, 0.72),
-		"wall_tint": Color(0.35, 0.50, 1.0),
-		"box_tint": Color(0.30, 0.92, 1.0),
-		"wall_emission": Color(0.45, 0.25, 1.0),
-		"box_emission": Color(0.0, 0.85, 1.0),
+		"glow_intensity": 0.85,
+		"glow_bloom": 0.14,
+		"arrow_emission": Color(0.0, 0.78, 0.85),
+		"trap_emission": Color(0.85, 0.14, 0.60),
+		"wall_tint": Color(0.26, 0.34, 0.68),
+		"box_tint": Color(0.22, 0.68, 0.78),
+		"wall_emission": Color(0.28, 0.16, 0.65),
+		"box_emission": Color(0.0, 0.52, 0.65),
+		"slab_tint": Color(0.12, 0.14, 0.26),
 	},
 }
 
@@ -468,7 +469,7 @@ func _make_wall(cell: Vector2i) -> void:
 	wall.scale = Vector3(0.98, 1.0, 0.98)
 	wall.position = Vector3(cell.x + 0.5, 0, cell.y + 0.5)
 	var t := _theme_data()
-	_tint_meshes(wall, t["wall_tint"], t.get("wall_emission", Color.BLACK), 0.45 if t.has("wall_emission") else 0.0)
+	_tint_meshes(wall, t["wall_tint"], t.get("wall_emission", Color.BLACK), 0.22 if t.has("wall_emission") else 0.0)
 	_static_root.add_child(wall)
 	var wall_slab := _make_slab_mesh()
 	wall_slab.position = wall.position + Vector3(0.0, -0.251, 0.0)
@@ -492,7 +493,7 @@ func _make_tile_root(cell: Vector2i, tile: int) -> void:
 			var crate: Node3D = _load_theme_scene("box_scene", BOX_SCENE).instantiate()
 			crate.scale = Vector3.ONE * float(t.get("box_scale", 1.75))
 			crate.position = root.position
-			_tint_meshes(crate, t["box_tint"], t.get("box_emission", Color.BLACK), 0.55 if t.has("box_emission") else 0.0)
+			_tint_meshes(crate, t["box_tint"], t.get("box_emission", Color.BLACK), 0.25 if t.has("box_emission") else 0.0)
 			add_child(crate)
 			_boxes[cell] = crate
 		SimTile.Type.ICE:
@@ -1091,7 +1092,7 @@ func _floor_material() -> StandardMaterial3D:
 		material.metallic = 0.45
 		material.emission_enabled = true
 		material.emission_texture = tex
-		material.emission_energy_multiplier = 0.75
+		material.emission_energy_multiplier = 0.28
 	else:
 		material.uv1_triplanar = true
 		material.uv1_world_triplanar = true
@@ -1112,7 +1113,7 @@ func _slab_material() -> StandardMaterial3D:
 	if t.has("wall_emission"):
 		material.emission_enabled = true
 		material.emission = t["wall_emission"]
-		material.emission_energy_multiplier = 0.15
+		material.emission_energy_multiplier = 0.06
 	_materials[key] = material
 	return material
 
