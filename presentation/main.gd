@@ -64,6 +64,9 @@ var _map_toggle_btn: Button
 var _map_order_btn: Button
 var _map_dir_dialog: FileDialog
 var _match_pts_btn: Button
+var _series_controls: Dictionary = {}
+var _series_mode: int = 1 # ArcadeTournament.Mode.FIRST_TO
+var _fixed_rounds_target: int = 0
 var _match_time_btn: Button
 var _match_bomb_btn: Button
 var _match_diseases_btn: Button
@@ -345,7 +348,7 @@ func _load_map(advance: bool) -> void:
 			_populate_rankings(lb_box_node)
 		if _match_over_overlay:
 			var wtxt := "🏆 SIEGER: %s 🏆" % winner_name if winner_name != "" else "🏆 MATCH VORBEI 🏆"
-			_match_over_overlay.open(wtxt, "", "▶ REMATCH")
+			_match_over_overlay.open(wtxt, "", "▶ REMATCH", _build_bomber_standings())
 			return
 		_match.reset()
 	_match.start_next_round()
@@ -870,6 +873,15 @@ func _check_round_end() -> void:
 	banner.offset_right = -8.0
 	banner.text = ""
 	_continue_unlock_at = Time.get_ticks_msec() + CONTINUE_LOCK_MS
+	if _fixed_rounds_target > 0 and _match.round_number >= _fixed_rounds_target and _match.state != SimMatch.State.MATCH_OVER:
+		_match.state = SimMatch.State.MATCH_OVER
+		var best_id := 0
+		var best_sc := -1
+		for pid in _match.scores.keys():
+			if int(_match.scores[pid]) > best_sc:
+				best_sc = int(_match.scores[pid])
+				best_id = pid
+		_match.match_winner = best_id
 	if _match.state == SimMatch.State.MATCH_OVER:
 		var winner_name := _player_name(_match.match_winner) if _match.match_winner > 0 else ""
 		_record_match_rankings()
@@ -878,7 +890,7 @@ func _check_round_end() -> void:
 			_populate_rankings(lb_box_node)
 		if _match_over_overlay:
 			var wtxt := "🏆 SIEGER: %s 🏆" % winner_name if winner_name != "" else "🏆 MATCH VORBEI 🏆"
-			_match_over_overlay.open(wtxt, "", "▶ REMATCH")
+			_match_over_overlay.open(wtxt, "", "▶ REMATCH", _build_bomber_standings())
 			return
 		sfx.play("voice/you_win")
 	elif _match.last_winners.is_empty():
@@ -997,11 +1009,16 @@ func _build_couch_ui() -> void:
 	_shell.wire_arena_picker(picker, ArcadeMenuShell.Page.ARENA)
 
 	# Subpage: MATCH & REGELN
-	_match_pts_btn = Button.new()
-	_match_pts_btn.custom_minimum_size = Vector2(400, 44)
-	_match_pts_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_match_pts_btn.pressed.connect(func() -> void: _adjust_match_option(_match_pts_btn, 1, true))
-	_shell.match_box.add_child(_match_pts_btn)
+	const ArcadeTournament = preload("res://addons/arcade_ui/arcade_tournament.gd")
+	_series_controls = ArcadeTournament.build_match_controls(_shell.match_box, ArcadeTournament.Mode.FIRST_TO, clampi(_menu.config.points_to_win, 2, 10), 2, 10, func(m: int, tgt: int) -> void:
+		_series_mode = m
+		_fixed_rounds_target = tgt if m == ArcadeTournament.Mode.FIXED_ROUNDS else 0
+		_menu.config.points_to_win = 1 if m == ArcadeTournament.Mode.SINGLE else (99 if m == ArcadeTournament.Mode.FIXED_ROUNDS else tgt)
+		_menu.config.save_to(SETTINGS_PATH)
+		_refresh_couch_shell()
+	)
+	_match_pts_btn = _series_controls["mode_btn"]
+	var _match_target_btn: Button = _series_controls["target_btn"]
 
 	_match_time_btn = Button.new()
 	_match_time_btn.custom_minimum_size = Vector2(400, 44)
@@ -1057,7 +1074,7 @@ func _build_couch_ui() -> void:
 	_help_lbl.text = "Extras: Bombe (+1), Flamme (+Reichweite), Skate (+Tempo), Kick (Treten), Handschuh (Werfen)\nFelder: Eis (Rutschig), Pfeile (Förderband), Löcher (Tödlich), Fallen (Teleport/Bombe)"
 	_shell.match_box.add_child(_help_lbl)
 
-	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [_match_pts_btn, _match_time_btn, _match_bomb_btn, _match_diseases_btn, _match_pos_btn, _match_shake_btn, _match_theme_btn, help_btn])
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [_match_pts_btn, _match_target_btn, _match_time_btn, _match_bomb_btn, _match_diseases_btn, _match_pos_btn, _match_shake_btn, _match_theme_btn, help_btn])
 
 	# Subpage: EXTRA (Bestenliste)
 	_shell.enable_extra_page("BESTENLISTE")
@@ -1268,6 +1285,16 @@ func _get_map_preview_texture(mname: String, grid_text: String) -> Texture2D:
 	_map_preview_cache[mname] = tex
 	return tex
 
+func _build_bomber_standings() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	if _match == null:
+		return rows
+	for pid in _match.scores.keys():
+		rows.append({"name": _player_name(int(pid)), "score": int(_match.scores[pid])})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["score"]) > int(b["score"]))
+	return rows
+
+
 func _adjust_match_option(control: Control, step: int, wrap: bool) -> bool:
 	if control == _match_pts_btn:
 		if wrap and step > 0 and _menu.config.points_to_win >= GameConfig.MAX_POINTS:
@@ -1322,8 +1349,8 @@ func _refresh_couch_shell() -> void:
 	var picker := _shell.find_child("ClanArenaPicker", true, false) as ArcadeArenaPicker
 	if picker:
 		picker.update_extra_action_label("order", "REIHENFOLGE: ZUFÄLLIG" if _menu.config.random_order else "REIHENFOLGE: DER REIHE NACH")
-	if _match_pts_btn:
-		_match_pts_btn.text = "◀ PUNKTE ZUM SIEG: %d ▶" % _menu.config.points_to_win
+	if _series_controls.has("refresh"):
+		(_series_controls["refresh"] as Callable).call()
 	if _match_time_btn:
 		_match_time_btn.text = "◀ RUNDENZEIT: %d s ▶" % _menu.config.round_time_s
 	if _match_bomb_btn:
