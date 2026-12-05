@@ -84,6 +84,8 @@ var _materials: Dictionary = {}
 var _effects := Effects3D.new()
 var _light: DirectionalLight3D
 var _env: Environment
+var _backdrop: MeshInstance3D
+var _backdrop_mat: StandardMaterial3D
 var _theme_id: String = "classic"
 
 const THEMES := {
@@ -221,6 +223,22 @@ func _setup_environment() -> void:
 	var world_env := WorldEnvironment.new()
 	world_env.environment = _env
 	add_child(world_env)
+
+	var backdrop_quad := QuadMesh.new()
+	backdrop_quad.size = Vector2(58.0, 34.0)
+	_backdrop_mat = StandardMaterial3D.new()
+	_backdrop_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_backdrop_mat.albedo_color = Color(0.62, 0.62, 0.66)
+	backdrop_quad.material = _backdrop_mat
+	_backdrop = MeshInstance3D.new()
+	_backdrop.name = "Backdrop"
+	_backdrop.mesh = backdrop_quad
+	_backdrop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cam_forward := Vector3(0.0, -sin(pitch), -cos(pitch))
+	_backdrop.position = camera.position + cam_forward * 34.0
+	_backdrop.rotation.x = -pitch
+	add_child(_backdrop)
+
 	_apply_theme_to_environment()
 
 
@@ -1011,6 +1029,9 @@ func _apply_theme_to_environment() -> void:
 				sky.sky_material = sky_mat
 				_env.background_mode = Environment.BG_SKY
 				_env.sky = sky
+				if _backdrop_mat != null:
+					_backdrop_mat.albedo_texture = sky_tex
+					_backdrop_mat.albedo_color = Color(0.62, 0.62, 0.66)
 		_env.background_color = t["bg_color"]
 		_env.ambient_light_color = t["ambient_color"]
 		_env.ambient_light_energy = float(t["ambient_energy"])
