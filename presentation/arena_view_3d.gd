@@ -80,6 +80,7 @@ var _intro_duration := 0.9
 var _wall_mesh := BoxMesh.new()
 var _box_mesh := BoxMesh.new()
 var _bomb_mesh := SphereMesh.new()
+var _slab_mesh := BoxMesh.new()
 var _materials: Dictionary = {}
 var _effects := Effects3D.new()
 var _light: DirectionalLight3D
@@ -180,6 +181,7 @@ func _ready() -> void:
 	_box_mesh.size = Vector3(0.88, 0.88, 0.88)
 	_bomb_mesh.radius = 0.36
 	_bomb_mesh.height = 0.72
+	_slab_mesh.size = Vector3(1.002, 0.50, 1.002)
 	_setup_environment()
 
 
@@ -464,6 +466,9 @@ func _make_wall(cell: Vector2i) -> void:
 	var t := _theme_data()
 	_tint_meshes(wall, t["wall_tint"], t.get("wall_emission", Color.BLACK), 0.45 if t.has("wall_emission") else 0.0)
 	_static_root.add_child(wall)
+	var wall_slab := _make_slab_mesh()
+	wall_slab.position = wall.position + Vector3(0.0, -0.251, 0.0)
+	_static_root.add_child(wall_slab)
 	_walls[cell] = wall
 
 
@@ -476,6 +481,7 @@ func _make_tile_root(cell: Vector2i, tile: int) -> void:
 	var floor_node := _add_plane(_floor_material(), Vector3.ZERO)
 	floor_node.scale = Vector3.ONE * 1.005
 	root.add_child(floor_node)
+	root.add_child(_make_slab_mesh())
 	match tile:
 		SimTile.Type.BOX:
 			var crate: Node3D = _load_theme_scene("box_scene", BOX_SCENE).instantiate()
@@ -1088,6 +1094,31 @@ func _floor_material() -> StandardMaterial3D:
 		material.uv1_scale = Vector3(0.5, 0.5, 0.5)
 	_materials[key] = material
 	return material
+
+
+func _slab_material() -> StandardMaterial3D:
+	var key := "tile_slab_%s" % _theme_id
+	if _materials.has(key):
+		return _materials[key]
+	var t := _theme_data()
+	var material := StandardMaterial3D.new()
+	var tint: Color = t.get("wall_tint", Color.WHITE)
+	material.albedo_color = Color(tint.r * 0.42, tint.g * 0.42, tint.b * 0.42, 1.0)
+	material.roughness = 0.85
+	if t.has("wall_emission"):
+		material.emission_enabled = true
+		material.emission = t["wall_emission"]
+		material.emission_energy_multiplier = 0.15
+	_materials[key] = material
+	return material
+
+
+func _make_slab_mesh() -> MeshInstance3D:
+	var slab := MeshInstance3D.new()
+	slab.mesh = _slab_mesh
+	slab.material_override = _slab_material()
+	slab.position = Vector3(0.0, -0.251, 0.0)
+	return slab
 
 
 func _arrow_material() -> StandardMaterial3D:
