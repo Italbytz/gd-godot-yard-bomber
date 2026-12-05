@@ -227,24 +227,32 @@ func _setup_environment() -> void:
 func bind(p_world: SimWorld) -> void:
 	world = p_world
 	_walk_phase.clear()
-	_scorch_marks.clear()
 	_connect_effects()
-	for node in [_static_root]:
-		if node != null:
-			node.queue_free()
 	if _observer != null:
 		_observer.queue_free()
 		_observer = null
-	for dict: Dictionary in [_boxes, _walls, _tile_roots, _bombs, _extras, _flames, _players]:
+	for dict: Dictionary in [_bombs, _extras, _flames, _players]:
+		for node: Node in dict.values():
+			node.queue_free()
+		dict.clear()
+	_rebuild_board()
+	for id: int in world.players:
+		_players[id] = _make_player(id)
+	visible = true
+
+
+func _rebuild_board() -> void:
+	_scorch_marks.clear()
+	if _static_root != null:
+		_static_root.queue_free()
+	for dict: Dictionary in [_boxes, _walls, _tile_roots]:
 		for node: Node in dict.values():
 			node.queue_free()
 		dict.clear()
 	_static_root = Node3D.new()
 	add_child(_static_root)
-	_build_board()
-	for id: int in world.players:
-		_players[id] = _make_player(id)
-	visible = true
+	if world != null:
+		_build_board()
 
 
 func _connect_effects() -> void:
@@ -984,7 +992,7 @@ func set_theme(theme_id: String) -> void:
 	_materials.clear()
 	_apply_theme_to_environment()
 	if world != null:
-		_build_board()
+		_rebuild_board()
 
 
 func _apply_theme_to_environment() -> void:
