@@ -1066,7 +1066,7 @@ func _build_couch_ui() -> void:
 	)
 	_shell.extra_box.add_child(lb_toggle)
 	var lb_reset := Button.new()
-	lb_reset.text = "Bestenliste zurücksetzen"
+	lb_reset.text = "BESTENLISTE ZURÜCKSETZEN"
 	lb_reset.custom_minimum_size = Vector2(280, 42)
 	lb_reset.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	lb_reset.pressed.connect(func() -> void:
@@ -1286,5 +1286,5 @@ func _refresh_couch_shell() -> void:
 	if _match_shake_btn:
 		_match_shake_btn.text = "SCREEN-SHAKE: %s" % GameConfig.SHAKE_LEVELS[_menu.config.screen_shake]
 	if _match_theme_btn:
-		_match_theme_btn.text = "◀ ARENA-THEME: %s ▶" % _menu.config.arena_theme_label()
+		_match_theme_btn.text = "◀ ARENA-THEME: %s ▶" % _menu.config.arena_theme_label().to_upper()
 	_shell.set_summary("%d Mensch(en) + %d KI-Bot(s)   •   Punkte: %d   •   %d s" % [humans, bots, _menu.config.points_to_win, _menu.config.round_time_s])
