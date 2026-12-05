@@ -122,7 +122,7 @@ const THEMES := {
 		"box_tint": Color(1.0, 0.86, 0.42),
 	},
 	"cyber_neon": {
-		"floor_color": Color(0.14, 0.18, 0.36),
+		"floor_color": Color.WHITE,
 		"floor_texture": "res://assets/textures/tiles/tile_floor_cyber_neon.png",
 		"wall_scene": "",
 		"box_scene": "",
@@ -137,6 +137,8 @@ const THEMES := {
 		"trap_emission": Color(1.0, 0.12, 0.72),
 		"wall_tint": Color(0.35, 0.50, 1.0),
 		"box_tint": Color(0.30, 0.92, 1.0),
+		"wall_emission": Color(0.45, 0.25, 1.0),
+		"box_emission": Color(0.0, 0.85, 1.0),
 	},
 }
 
@@ -412,7 +414,8 @@ func _make_wall(cell: Vector2i) -> void:
 	var wall: Node3D = _load_theme_scene("wall_scene", WALL_SCENE).instantiate()
 	wall.scale = Vector3(0.98, 1.0, 0.98)
 	wall.position = Vector3(cell.x + 0.5, 0, cell.y + 0.5)
-	_tint_meshes(wall, _theme_data()["wall_tint"])
+	var t := _theme_data()
+	_tint_meshes(wall, t["wall_tint"], t.get("wall_emission", Color.BLACK), 0.45 if t.has("wall_emission") else 0.0)
 	_static_root.add_child(wall)
 	_walls[cell] = wall
 
@@ -431,7 +434,8 @@ func _make_tile_root(cell: Vector2i, tile: int) -> void:
 			var crate: Node3D = _load_theme_scene("box_scene", BOX_SCENE).instantiate()
 			crate.scale = Vector3.ONE * 1.75
 			crate.position = root.position
-			_tint_meshes(crate, _theme_data()["box_tint"])
+			var t := _theme_data()
+			_tint_meshes(crate, t["box_tint"], t.get("box_emission", Color.BLACK), 0.55 if t.has("box_emission") else 0.0)
 			add_child(crate)
 			_boxes[cell] = crate
 		SimTile.Type.ICE:
@@ -975,8 +979,8 @@ func _apply_theme_to_environment() -> void:
 		_env.glow_bloom = float(t["glow_bloom"])
 
 
-func _tint_meshes(node: Node, tint: Color) -> void:
-	if tint == Color.WHITE:
+func _tint_meshes(node: Node, tint: Color, emission_col: Color = Color.BLACK, emission_energy: float = 0.0) -> void:
+	if tint == Color.WHITE and emission_energy <= 0.0:
 		return
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
@@ -986,9 +990,15 @@ func _tint_meshes(node: Node, tint: Color) -> void:
 				if mat is StandardMaterial3D:
 					var dup := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
 					dup.albedo_color = dup.albedo_color * tint
+					if emission_energy > 0.0:
+						dup.metallic = 0.6
+						dup.roughness = 0.25
+						dup.emission_enabled = true
+						dup.emission = emission_col
+						dup.emission_energy_multiplier = emission_energy
 					mi.set_surface_override_material(s, dup)
 	for ch in node.get_children():
-		_tint_meshes(ch, tint)
+		_tint_meshes(ch, tint, emission_col, emission_energy)
 
 
 func _floor_material() -> StandardMaterial3D:
@@ -1005,9 +1015,17 @@ func _floor_material() -> StandardMaterial3D:
 	material.albedo_color = _theme_data()["floor_color"]
 	material.roughness = 0.85
 	material.metallic = 0.05
-	material.uv1_triplanar = true
-	material.uv1_world_triplanar = true
-	material.uv1_scale = Vector3(0.5, 0.5, 0.5)
+	if _theme_id == "cyber_neon" and tex != null:
+		material.uv1_triplanar = false
+		material.roughness = 0.35
+		material.metallic = 0.45
+		material.emission_enabled = true
+		material.emission_texture = tex
+		material.emission_energy_multiplier = 0.75
+	else:
+		material.uv1_triplanar = true
+		material.uv1_world_triplanar = true
+		material.uv1_scale = Vector3(0.5, 0.5, 0.5)
 	_materials[key] = material
 	return material
 
