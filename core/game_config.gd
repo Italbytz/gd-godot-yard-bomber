@@ -67,10 +67,10 @@ var screen_shake: int = 2 # 0 = Aus (0%), 1 = 50%, 2 = 100%
 const SHAKE_LEVELS: Array[String] = ["0 %", "50 %", "100 %"]
 const ARENA_THEMES: Array[String] = ["classic", "kingston_yard", "soundsystem_yard", "cyber_neon"]
 const ARENA_THEME_NAMES := {
-	"classic": "Classic Dungeon",
-	"kingston_yard": "Kingston Yard (Jamaika)",
-	"soundsystem_yard": "Soundsystem Yard (Dancehall)",
-	"cyber_neon": "Cyber Neon",
+	"classic": "Dungeon",
+	"kingston_yard": "Negril",
+	"soundsystem_yard": "Kingston Yard",
+	"cyber_neon": "Shibuya Neon",
 }
 var arena_theme: String = "classic"
 
@@ -421,7 +421,7 @@ func cycle_arena_theme(step: int = 1, wrap: bool = true) -> void:
 
 
 func arena_theme_label() -> String:
-	return str(ARENA_THEME_NAMES.get(arena_theme, "Classic Dungeon"))
+	return str(ARENA_THEME_NAMES.get(arena_theme, "Dungeon"))
 
 
 # --- Speichern und Laden ---
