@@ -89,6 +89,9 @@ var _theme_id: String = "classic"
 const THEMES := {
 	"classic": {
 		"floor_color": Color.WHITE,
+		"floor_texture": "res://assets/textures/tiles/tile_floor.png",
+		"wall_scene": "",
+		"box_scene": "",
 		"light_color": Color.WHITE,
 		"light_energy": 1.0,
 		"ambient_color": Color(0.75, 0.75, 0.85),
@@ -102,32 +105,38 @@ const THEMES := {
 		"box_tint": Color.WHITE,
 	},
 	"kingston_yard": {
-		"floor_color": Color(0.32, 0.82, 0.38),
-		"light_color": Color(1.0, 0.92, 0.72),
-		"light_energy": 1.25,
-		"ambient_color": Color(0.62, 0.86, 0.60),
-		"ambient_energy": 1.05,
-		"bg_color": Color("142818"),
+		"floor_color": Color(0.24, 0.76, 0.32),
+		"floor_texture": "res://assets/textures/tiles/tile_floor_kingston_yard.png",
+		"wall_scene": "",
+		"box_scene": "",
+		"light_color": Color(1.0, 0.90, 0.65),
+		"light_energy": 1.35,
+		"ambient_color": Color(0.55, 0.88, 0.50),
+		"ambient_energy": 1.1,
+		"bg_color": Color("102a14"),
 		"glow_intensity": 0.65,
 		"glow_bloom": 0.12,
 		"arrow_emission": Color(1.0, 0.82, 0.05),
-		"trap_emission": Color(0.0, 0.75, 0.30),
-		"wall_tint": Color(0.88, 0.78, 0.60),
-		"box_tint": Color(1.0, 0.88, 0.56),
+		"trap_emission": Color(0.0, 0.85, 0.30),
+		"wall_tint": Color(0.95, 0.78, 0.45),
+		"box_tint": Color(1.0, 0.86, 0.42),
 	},
 	"cyber_neon": {
-		"floor_color": Color(0.22, 0.28, 0.48),
-		"light_color": Color(0.78, 0.58, 1.0),
-		"light_energy": 1.15,
-		"ambient_color": Color(0.35, 0.30, 0.68),
-		"ambient_energy": 1.15,
-		"bg_color": Color("0b0c1c"),
-		"glow_intensity": 1.1,
-		"glow_bloom": 0.25,
-		"arrow_emission": Color(0.0, 0.95, 1.0),
-		"trap_emission": Color(1.0, 0.15, 0.65),
-		"wall_tint": Color(0.48, 0.58, 0.92),
-		"box_tint": Color(0.55, 0.88, 1.0),
+		"floor_color": Color(0.14, 0.18, 0.36),
+		"floor_texture": "res://assets/textures/tiles/tile_floor_cyber_neon.png",
+		"wall_scene": "",
+		"box_scene": "",
+		"light_color": Color(0.72, 0.48, 1.0),
+		"light_energy": 1.2,
+		"ambient_color": Color(0.28, 0.22, 0.65),
+		"ambient_energy": 1.2,
+		"bg_color": Color("070816"),
+		"glow_intensity": 1.25,
+		"glow_bloom": 0.32,
+		"arrow_emission": Color(0.0, 1.0, 1.0),
+		"trap_emission": Color(1.0, 0.12, 0.72),
+		"wall_tint": Color(0.35, 0.50, 1.0),
+		"box_tint": Color(0.30, 0.92, 1.0),
 	},
 }
 
@@ -390,8 +399,17 @@ func _build_board() -> void:
 				_make_tile_root(cell, tile)
 
 
+func _load_theme_scene(key: String, fallback: PackedScene) -> PackedScene:
+	var path := str(_theme_data().get(key, ""))
+	if path != "" and ResourceLoader.exists(path):
+		var loaded := load(path) as PackedScene
+		if loaded != null:
+			return loaded
+	return fallback
+
+
 func _make_wall(cell: Vector2i) -> void:
-	var wall: Node3D = WALL_SCENE.instantiate()
+	var wall: Node3D = _load_theme_scene("wall_scene", WALL_SCENE).instantiate()
 	wall.scale = Vector3(0.98, 1.0, 0.98)
 	wall.position = Vector3(cell.x + 0.5, 0, cell.y + 0.5)
 	_tint_meshes(wall, _theme_data()["wall_tint"])
@@ -410,7 +428,7 @@ func _make_tile_root(cell: Vector2i, tile: int) -> void:
 	root.add_child(floor_node)
 	match tile:
 		SimTile.Type.BOX:
-			var crate: Node3D = BOX_SCENE.instantiate()
+			var crate: Node3D = _load_theme_scene("box_scene", BOX_SCENE).instantiate()
 			crate.scale = Vector3.ONE * 1.75
 			crate.position = root.position
 			_tint_meshes(crate, _theme_data()["box_tint"])
@@ -978,7 +996,10 @@ func _floor_material() -> StandardMaterial3D:
 	if _materials.has(key):
 		return _materials[key]
 	var material := StandardMaterial3D.new()
-	var tex := load("res://assets/textures/tiles/tile_floor.png") as Texture2D
+	var tex_path := str(_theme_data().get("floor_texture", ""))
+	if tex_path == "" or not ResourceLoader.exists(tex_path):
+		tex_path = "res://assets/textures/tiles/tile_floor.png"
+	var tex := load(tex_path) as Texture2D
 	if tex != null:
 		material.albedo_texture = tex
 	material.albedo_color = _theme_data()["floor_color"]

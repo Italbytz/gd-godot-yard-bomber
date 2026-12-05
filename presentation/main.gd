@@ -76,7 +76,13 @@ var _ais: Dictionary = {}
 var _bgm := AudioStreamPlayer.new()
 var _menu_music: AudioStream
 var _game_music: AudioStream
+var _theme_music: Dictionary = {}
 var _hurry_music: AudioStream
+const THEME_MUSIC_PATHS := {
+	"classic": "res://assets/audio/music/music_classic.ogg",
+	"kingston_yard": "res://assets/audio/music/music_kingston_yard.ogg",
+	"cyber_neon": "res://assets/audio/music/music_cyber_neon.ogg",
+}
 var _vignette: TextureRect
 
 
@@ -88,6 +94,10 @@ func _ready() -> void:
 	var custom_game := "res://assets/audio/music/music_game_custom.ogg"
 	_menu_music = _load_looping_stream(custom_menu if ResourceLoader.exists(custom_menu) else "res://assets/audio/music/music_menu.ogg")
 	_game_music = _load_looping_stream(custom_game if ResourceLoader.exists(custom_game) else "res://assets/audio/music/music_game.ogg")
+	for tid in THEME_MUSIC_PATHS.keys():
+		var t_mpath := str(THEME_MUSIC_PATHS[tid])
+		if ResourceLoader.exists(t_mpath):
+			_theme_music[tid] = _load_looping_stream(t_mpath)
 	_hurry_music = _load_looping_stream("res://assets/audio/music/music_hurry.ogg")
 	_rng.randomize()
 	var had_settings := FileAccess.file_exists(SETTINGS_PATH)
@@ -232,6 +242,12 @@ func _load_looping_stream(path: String) -> AudioStream:
 	return stream
 
 
+func _game_music_for_theme(theme_id: String) -> AudioStream:
+	if _theme_music.has(theme_id) and _theme_music[theme_id] != null:
+		return _theme_music[theme_id]
+	return _game_music
+
+
 func _play_music(stream: AudioStream, volume_db := -8.0) -> void:
 	if stream == null or _bgm.stream == stream:
 		return
@@ -271,7 +287,7 @@ func _resume_game() -> void:
 	if view3d != null and view3d.effects != null:
 		view3d.effects.cancel_hitstop()
 	_menu.config.save_to(SETTINGS_PATH)
-	_play_music(_game_music, -10.0)
+	_play_music(_game_music_for_theme(_menu.config.arena_theme), -10.0)
 
 
 func _on_touch_pause() -> void:
@@ -607,7 +623,7 @@ func _start_match() -> void:
 	_rotation.reset()
 	_current_map = ""
 	_load_map(true)
-	_play_music(_game_music, -10.0)
+	_play_music(_game_music_for_theme(_menu.config.arena_theme), -10.0)
 	sfx.play("ui_select")
 
 
