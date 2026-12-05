@@ -56,6 +56,7 @@ var _pause_overlay: ArcadePauseOverlay
 var _match_over_overlay: ArcadeMatchOverOverlay
 var _name_modal: ArcadeNameModal
 var _slot_cards: Array[ArcadePlayerCard] = []
+var _map_preview_cache: Dictionary = {}
 var _map_idx: int = 0
 var _map_name_lbl: Label
 var _map_thumb_rect: TextureRect
@@ -1205,8 +1206,7 @@ func _sync_clan_arena_picker() -> void:
 			tags.append("5+ Spieler")
 		if tags.is_empty():
 			tags.append("Standard")
-		var tpath := "res://assets/textures/map_thumbs/%s.png" % mname.get_basename()
-		var tex: Texture2D = load(tpath) if ResourceLoader.exists(tpath) else null
+		var tex: Texture2D = _get_map_preview_texture(mname, grid_text)
 		var author_str := mdata.author if (mdata and mdata.author != "") else "Unbekannt"
 		var max_p := mdata.max_players if mdata else 4
 		items.append({
@@ -1218,6 +1218,38 @@ func _sync_clan_arena_picker() -> void:
 			"enabled": _menu.config.map_pool.has(mname),
 		})
 	picker.set_arenas(items)
+
+func _get_map_preview_texture(mname: String, grid_text: String) -> Texture2D:
+	if _map_preview_cache.has(mname):
+		return _map_preview_cache[mname]
+	var rows := grid_text.split("\n")
+	var cols_n := 17
+	var rows_n := 13
+	var cell := 10
+	var img := Image.create(cols_n * cell, rows_n * cell, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.05, 0.07, 0.11, 1.0))
+	for y in range(mini(rows.size(), rows_n)):
+		var line := rows[y]
+		for x in range(mini(line.length(), cols_n)):
+			var ch := line[x]
+			var col := Color(0.18, 0.22, 0.29)  # Floor
+			match ch:
+				"*", "#": col = Color(0.45, 0.49, 0.57)  # Solid wall
+				"+": col = Color(0.76, 0.52, 0.26)  # Destructible box
+				"-": col = Color(0.04, 0.05, 0.08)  # Void / Abyss
+				"S": col = Color(0.55, 0.85, 0.98)  # Ice
+				"o": col = Color(0.92, 0.28, 0.28)  # Bomb trap
+				"R": col = Color(0.68, 0.45, 0.88)  # Random
+				"<", ">", "^", "v": col = Color(0.32, 0.68, 0.86)  # Conveyor
+				"0": col = Color(0.92, 0.25, 0.25)
+				"1": col = Color(0.25, 0.55, 0.95)
+				"2": col = Color(0.95, 0.80, 0.20)
+				"3": col = Color(0.30, 0.85, 0.40)
+				"4", "5", "6", "7": col = Color(0.75, 0.78, 0.84)
+			img.fill_rect(Rect2i(x * cell, y * cell, cell - 1, cell - 1), col)
+	var tex := ImageTexture.create_from_image(img)
+	_map_preview_cache[mname] = tex
+	return tex
 
 func _adjust_match_option(control: Control, step: int, wrap: bool) -> bool:
 	if control == _match_pts_btn:
