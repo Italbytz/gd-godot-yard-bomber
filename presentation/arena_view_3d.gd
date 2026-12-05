@@ -109,40 +109,44 @@ const THEMES := {
 		"box_tint": Color.WHITE,
 	},
 	"kingston_yard": {
-		"floor_color": Color(0.24, 0.76, 0.32),
+		"floor_color": Color.WHITE,
 		"floor_texture": "res://assets/textures/tiles/tile_floor_kingston_yard.png",
 		"sky_texture": "res://assets/textures/sky/sky_kingston_yard.png",
-		"wall_scene": "",
-		"box_scene": "",
-		"light_color": Color(1.0, 0.90, 0.65),
+		"wall_scene": "res://assets/models/themes/negril_palm_wall.glb",
+		"box_scene": "res://assets/models/themes/negril_rum_barrel.glb",
+		"box_scale": 1.0,
+		"light_color": Color(1.0, 0.92, 0.74),
 		"light_energy": 1.35,
-		"ambient_color": Color(0.55, 0.88, 0.50),
-		"ambient_energy": 1.1,
-		"bg_color": Color("102a14"),
+		"ambient_color": Color(0.82, 0.78, 0.66),
+		"ambient_energy": 1.05,
+		"bg_color": Color("182824"),
 		"glow_intensity": 0.65,
 		"glow_bloom": 0.12,
 		"arrow_emission": Color(1.0, 0.82, 0.05),
 		"trap_emission": Color(0.0, 0.85, 0.30),
-		"wall_tint": Color(0.95, 0.78, 0.45),
-		"box_tint": Color(1.0, 0.86, 0.42),
+		"wall_tint": Color.WHITE,
+		"box_tint": Color.WHITE,
+		"slab_tint": Color(0.76, 0.62, 0.40),
 	},
 	"soundsystem_yard": {
 		"floor_color": Color.WHITE,
 		"floor_texture": "res://assets/textures/tiles/tile_floor_soundsystem_yard.png",
 		"sky_texture": "res://assets/textures/sky/sky_soundsystem_yard.png",
-		"wall_scene": "",
-		"box_scene": "",
-		"light_color": Color(1.0, 0.78, 0.48),
-		"light_energy": 1.15,
-		"ambient_color": Color(0.58, 0.44, 0.36),
-		"ambient_energy": 1.0,
+		"wall_scene": "res://assets/models/themes/kingston_speaker_wall.glb",
+		"box_scene": "res://assets/models/themes/kingston_vinyl_crate.glb",
+		"box_scale": 1.0,
+		"light_color": Color(1.0, 0.80, 0.54),
+		"light_energy": 1.25,
+		"ambient_color": Color(0.62, 0.48, 0.40),
+		"ambient_energy": 1.05,
 		"bg_color": Color("1a141e"),
 		"glow_intensity": 0.9,
 		"glow_bloom": 0.18,
 		"arrow_emission": Color(1.0, 0.55, 0.10),
 		"trap_emission": Color(0.95, 0.22, 0.35),
-		"wall_tint": Color(0.74, 0.66, 0.62),
-		"box_tint": Color(0.32, 0.30, 0.34),
+		"wall_tint": Color.WHITE,
+		"box_tint": Color.WHITE,
+		"slab_tint": Color(0.28, 0.24, 0.26),
 	},
 	"cyber_neon": {
 		"floor_color": Color.WHITE,
@@ -484,10 +488,10 @@ func _make_tile_root(cell: Vector2i, tile: int) -> void:
 	root.add_child(_make_slab_mesh())
 	match tile:
 		SimTile.Type.BOX:
-			var crate: Node3D = _load_theme_scene("box_scene", BOX_SCENE).instantiate()
-			crate.scale = Vector3.ONE * 1.75
-			crate.position = root.position
 			var t := _theme_data()
+			var crate: Node3D = _load_theme_scene("box_scene", BOX_SCENE).instantiate()
+			crate.scale = Vector3.ONE * float(t.get("box_scale", 1.75))
+			crate.position = root.position
 			_tint_meshes(crate, t["box_tint"], t.get("box_emission", Color.BLACK), 0.55 if t.has("box_emission") else 0.0)
 			add_child(crate)
 			_boxes[cell] = crate
@@ -1102,8 +1106,8 @@ func _slab_material() -> StandardMaterial3D:
 		return _materials[key]
 	var t := _theme_data()
 	var material := StandardMaterial3D.new()
-	var tint: Color = t.get("wall_tint", Color.WHITE)
-	material.albedo_color = Color(tint.r * 0.42, tint.g * 0.42, tint.b * 0.42, 1.0)
+	var tint: Color = t.get("slab_tint", t.get("wall_tint", Color.WHITE))
+	material.albedo_color = tint if t.has("slab_tint") else Color(tint.r * 0.42, tint.g * 0.42, tint.b * 0.42, 1.0)
 	material.roughness = 0.85
 	if t.has("wall_emission"):
 		material.emission_enabled = true
