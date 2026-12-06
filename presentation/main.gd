@@ -25,6 +25,11 @@ const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
 const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.gd")
 const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
 const ArcadeNameModal = preload("res://addons/arcade_ui/arcade_name_modal.gd")
+const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_overlay.gd")
+const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
+const ArcadeHudBar = preload("res://addons/arcade_ui/arcade_hud_bar.gd")
+const ArcadeSeriesOverlay = preload("res://addons/arcade_ui/arcade_series_overlay.gd")
+const ArcadeThemes = preload("res://addons/arcade_ui/arcade_themes.gd")
 const PlayerInputSlot = preload("res://addons/multiplayer_input/player_slot.gd")
 
 @onready var view3d: ArenaView3D = $ArenaView3D
@@ -58,6 +63,12 @@ var _pause_overlay: ArcadePauseOverlay
 var _pause_theme_btn: Button
 var _match_over_overlay: ArcadeMatchOverOverlay
 var _name_modal: ArcadeNameModal
+var _hud_bar: ArcadeHudBar
+var _countdown_overlay: ArcadeCountdownOverlay
+var _announcement: ArcadeAnnouncement
+var _series_overlay: ArcadeSeriesOverlay
+var _hud_player_ids: Array[int] = []
+var _sudden_death_announced := false
 var _slot_cards: Array[ArcadePlayerCard] = []
 var _map_preview_cache: Dictionary = {}
 var _map_idx: int = 0
@@ -272,6 +283,12 @@ func _open_menu() -> void:
 		get_tree().paused = false
 	if _match_over_overlay:
 		_match_over_overlay.visible = false
+	if _series_overlay:
+		_series_overlay.visible = false
+	if _hud_bar:
+		_hud_bar.visible = false
+	if _announcement:
+		_announcement.visible = false
 	_set_fast_forward(false)
 	if view3d != null and view3d.effects != null:
 		view3d.effects.cancel_hitstop()
@@ -410,24 +427,44 @@ func _try_load_map(map_name: String) -> bool:
 	_intro = true
 	_round_over = false
 	_hurry_started = false
+	_sudden_death_announced = false
 	_hurry_beep_at = 0
 	if _vignette != null:
 		_vignette.modulate.a = 0.0
-	banner.modulate = Color.WHITE
-	banner.text = "%s%s" % [map_name.get_basename(), I18n.text("BANNER_MAP_BY") % data.author]
-	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	banner.anchor_left = 0.0
-	banner.anchor_right = 1.0
-	banner.offset_left = 8.0
-	banner.offset_right = -8.0
-	banner.visible = true
+	if _series_overlay:
+		_series_overlay.visible = false
+	if hud:
+		hud.visible = false
+	if banner:
+		banner.visible = false
+	if _hud_bar:
+		var h_names: Array[String] = []
+		var h_cols: Array[Color] = []
+		_hud_player_ids.clear()
+		for slot in active:
+			var pid := slot + 1
+			_hud_player_ids.append(pid)
+			h_names.append(_player_name(pid))
+			h_cols.append(ArenaView3D.PLAYER_COLORS[slot % ArenaView3D.PLAYER_COLORS.size()])
+		_hud_bar.setup_slots(h_names, h_cols, _hud_player_ids.size())
+		_hud_bar.set_arcade_accent(ArcadeThemes.accent_color(_menu.config.arena_theme))
+		for hi in range(_hud_player_ids.size()):
+			var pid := _hud_player_ids[hi]
+			_hud_bar.set_score(hi, int(_match.points.get(pid, 0)))
+			_hud_bar.set_meter(hi, 1.0, true)
+		_hud_bar.set_timer(_world.round_time_ms / 1000.0)
+		_hud_bar.visible = true
+	if _countdown_overlay:
+		_countdown_overlay.start(["3", "2", "1", "GO!"], 0.38)
+	if _announcement:
+		_announcement.show_banner(map_name.get_basename(), I18n.text("BANNER_MAP_BY") % data.author, ArcadeThemes.accent_color(_menu.config.arena_theme), 1.4)
 	_showing_map_banner = true
 	_update_countdown()
 	return true
 
 
 func _physics_process(delta: float) -> void:
-	if _world == null or _scoreboard.visible or _menu.visible or (_shell != null and _shell.visible) or (_pause_overlay != null and _pause_overlay.visible) or (_match_over_overlay != null and _match_over_overlay.visible):
+	if _world == null or _scoreboard.visible or _menu.visible or (_shell != null and _shell.visible) or (_pause_overlay != null and _pause_overlay.visible) or (_match_over_overlay != null and _match_over_overlay.visible) or (_series_overlay != null and _series_overlay.visible):
 		return
 	if _intro:
 		if view3d.is_intro_running():
@@ -509,7 +546,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
-	if (_shell != null and _shell.visible) or (_pause_overlay != null and _pause_overlay.visible) or (_match_over_overlay != null and _match_over_overlay.visible):
+	if (_shell != null and _shell.visible) or (_pause_overlay != null and _pause_overlay.visible) or (_match_over_overlay != null and _match_over_overlay.visible) or (_series_overlay != null and _series_overlay.visible):
 		return
 	if _menu.visible:
 		if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A:
@@ -810,7 +847,12 @@ func _update_hurry() -> void:
 	if _world.is_sudden_death():
 		if _hurry_started:
 			_hurry_started = false
-			banner.modulate = Color.WHITE
+			if banner:
+				banner.modulate = Color.WHITE
+		if not _sudden_death_announced:
+			_sudden_death_announced = true
+			if _announcement:
+				_announcement.show_banner(I18n.text("SUDDEN_DEATH") + "!", "", Color(1.0, 0.25, 0.25), 1.7)
 		if _vignette != null:
 			_vignette.modulate.a = 0.0
 		return
@@ -830,12 +872,8 @@ func _update_hurry() -> void:
 		_hurry_started = true
 		if _hurry_music != null:
 			_play_music(_hurry_music, -8.0)
-		banner.text = I18n.text("HURRY_UP")
-		banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		banner.anchor_left = 0.0
-		banner.anchor_right = 1.0
-		banner.offset_left = 0.0
-		banner.offset_right = 0.0
+		if _announcement:
+			_announcement.show_banner(I18n.text("HURRY_UP"), "", Color(1.0, 0.72, 0.2), 1.5)
 		_hurry_beep_at = 0
 	if Time.get_ticks_msec() >= _hurry_beep_at:
 		_hurry_beep_at = Time.get_ticks_msec() + HURRY_BEEP_INTERVAL_MS
@@ -847,33 +885,18 @@ func _update_hurry() -> void:
 var _showing_map_banner := false
 
 func _update_countdown() -> void:
-	if _world == null or _round_over or _hurry_started:
+	if _world == null or _round_over:
 		return
-	if _intro:
-		if _showing_map_banner and banner != null and banner.text != "" and not banner.text.begins_with("HURRY") and not banner.text.begins_with("SUDDEN") and "s" not in banner.text or (_showing_map_banner and banner.text.find("s") == -1 and banner.text != I18n.text("HURRY_UP")):
-			pass
-	if _world.is_sudden_death():
-		_showing_map_banner = false
-		if banner == null: return
-		banner.text = I18n.text("SUDDEN_DEATH")
-		banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		banner.anchor_left = 1.0
-		banner.anchor_right = 1.0
-		banner.offset_left = -200.0
-		banner.offset_right = -8.0
-		banner.modulate = Color.WHITE
-		return
-	if _intro and _showing_map_banner:
-		return
-	_showing_map_banner = false
-	if banner == null: return
-	banner.text = "%d s" % ceili(_world.round_time_ms / 1000.0)
-	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	banner.anchor_left = 1.0
-	banner.anchor_right = 1.0
-	banner.offset_left = -200.0
-	banner.offset_right = -8.0
-	banner.modulate = Color.WHITE
+	if _hud_bar:
+		if _world.is_sudden_death():
+			_hud_bar.set_center_text("SUDDEN")
+		else:
+			_hud_bar.set_timer(_world.round_time_ms / 1000.0)
+		for hi in range(_hud_player_ids.size()):
+			var pid := _hud_player_ids[hi]
+			var p: SimPlayer = _world.players.get(pid)
+			if p != null:
+				_hud_bar.set_meter(hi, 1.0 if p.alive else 0.0, true)
 
 
 func _check_round_end() -> void:
@@ -897,13 +920,13 @@ func _check_round_end() -> void:
 	banner.offset_right = -8.0
 	banner.text = ""
 	_continue_unlock_at = Time.get_ticks_msec() + CONTINUE_LOCK_MS
-	if _fixed_rounds_target > 0 and _match.round_number >= _fixed_rounds_target and _match.state != SimMatch.State.MATCH_OVER:
+	if _fixed_rounds_target > 0 and _match.rounds_played >= _fixed_rounds_target and _match.state != SimMatch.State.MATCH_OVER:
 		_match.state = SimMatch.State.MATCH_OVER
 		var best_id := 0
 		var best_sc := -1
-		for pid in _match.scores.keys():
-			if int(_match.scores[pid]) > best_sc:
-				best_sc = int(_match.scores[pid])
+		for pid in _match.points.keys():
+			if int(_match.points[pid]) > best_sc:
+				best_sc = int(_match.points[pid])
 				best_id = pid
 		_match.match_winner = best_id
 	if _match.state == SimMatch.State.MATCH_OVER:
@@ -929,7 +952,20 @@ func _check_round_end() -> void:
 				view3d.effects.confetti(wpos)
 		view3d.effects.hitstop(0.55, 0.35)
 
-	_scoreboard.show_result(_match, _names())
+	if _hud_bar:
+		_hud_bar.visible = false
+	if _series_overlay:
+		var subtitle := ""
+		if not _match.last_winners.is_empty():
+			var w_names: Array[String] = []
+			for wid: int in _match.last_winners:
+				w_names.append(_player_name(wid))
+			subtitle = "🏆 RUNDE GEWONNEN: %s" % ", ".join(w_names)
+		else:
+			subtitle = "UNENTSCHIEDEN!"
+		_series_overlay.open(_match.rounds_played, _build_bomber_standings(), subtitle)
+	else:
+		_scoreboard.show_result(_match, _names())
 
 
 # Testhilfe (F1): legt jeden Extra-Typ in eine Reihe neben Spieler 1.
@@ -944,6 +980,21 @@ func _debug_spawn_extras() -> void:
 
 
 func _build_couch_ui() -> void:
+	_hud_bar = ArcadeHudBar.new()
+	_hud_bar.visible = false
+	$UI.add_child(_hud_bar)
+
+	_announcement = ArcadeAnnouncement.new()
+	$UI.add_child(_announcement)
+
+	_countdown_overlay = ArcadeCountdownOverlay.new()
+	$UI.add_child(_countdown_overlay)
+
+	_series_overlay = ArcadeSeriesOverlay.new()
+	_series_overlay.next_round_pressed.connect(_continue_after_scoreboard)
+	_series_overlay.lobby_pressed.connect(_open_menu)
+	$UI.add_child(_series_overlay)
+
 	_shell = ArcadeMenuShell.new("YARD BOMBER")
 	_shell.auto_lobby_music = false
 	_shell.apply_theme_preset(ArcadeTheme.Preset.CRIMSON)
@@ -1292,9 +1343,19 @@ func _build_bomber_standings() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	if _match == null:
 		return rows
-	for pid in _match.scores.keys():
-		rows.append({"name": _player_name(int(pid)), "score": int(_match.scores[pid])})
-	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["score"]) > int(b["score"]))
+	for pid in _match.points.keys():
+		var k := _match.kills_of(int(pid))
+		rows.append({
+			"name": _player_name(int(pid)),
+			"score": int(_match.points[pid]),
+			"kills": k,
+			"detail": "%d Kills" % k,
+		})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["score"]) != int(b["score"]):
+			return int(a["score"]) > int(b["score"])
+		return int(a["kills"]) > int(b["kills"])
+	)
 	return rows
 
 
@@ -1402,7 +1463,7 @@ func _build_fast_forward_ui() -> void:
 func _can_fast_forward() -> bool:
 	if _world == null or _round_over or _intro or _scoreboard.visible:
 		return false
-	if (_shell != null and _shell.visible) or (_pause_overlay != null and _pause_overlay.visible) or (_match_over_overlay != null and _match_over_overlay.visible):
+	if (_shell != null and _shell.visible) or (_pause_overlay != null and _pause_overlay.visible) or (_match_over_overlay != null and _match_over_overlay.visible) or (_series_overlay != null and _series_overlay.visible):
 		return false
 	var alive_humans := 0
 	var total_alive := 0
