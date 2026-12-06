@@ -358,6 +358,13 @@ func _play_death_animation(id: int) -> void:
 	var tag: Node3D = node.get_node_or_null("Tag")
 	if tag != null:
 		tag.visible = false
+	var halo := node.get_node_or_null("Halo") as Light3D
+	if halo != null:
+		halo.visible = false
+	if model != null:
+		var spot := model.get_node_or_null("Flashlight") as Light3D
+		if spot != null:
+			spot.visible = false
 	if model == null:
 		return
 	var anims := _animation_player(node)
@@ -589,6 +596,18 @@ func _make_player(id: int) -> Node3D:
 		var overlay := _material(Color(tint.r, tint.g, tint.b, 0.5), true)
 		for mesh in model.find_children("*", "MeshInstance3D", true, false):
 			(mesh as MeshInstance3D).material_overlay = overlay
+	var spot := SpotLight3D.new()
+	spot.name = "Flashlight"
+	spot.position = Vector3(0.0, 0.72, 0.28)
+	spot.rotation = Vector3(deg_to_rad(-18.0), PI, 0.0)
+	spot.spot_range = 7.5
+	spot.spot_angle = 36.0
+	spot.spot_attenuation = 1.1
+	spot.light_energy = 4.5
+	spot.light_color = Color(1.0, 0.96, 0.86)
+	spot.shadow_enabled = false
+	spot.visible = _blackout
+	model.add_child(spot)
 	root.add_child(model)
 	var ring := MeshInstance3D.new()
 	var torus := CylinderMesh.new()
@@ -603,6 +622,15 @@ func _make_player(id: int) -> Node3D:
 	ring.material_override = _material(ring_color)
 	ring.position = Vector3(0, 0.02, 0)
 	root.add_child(ring)
+	var halo := OmniLight3D.new()
+	halo.name = "Halo"
+	halo.position = Vector3(0.0, 0.75, 0.0)
+	halo.omni_range = 2.2
+	halo.omni_attenuation = 1.6
+	halo.light_energy = 0.85
+	halo.light_color = ring_color.lightened(0.35)
+	halo.visible = _blackout
+	root.add_child(halo)
 	var tag := Label3D.new()
 	tag.name = "Tag"
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -1040,8 +1068,41 @@ func set_theme(theme_id: String) -> void:
 		_rebuild_board()
 
 
+var _blackout: bool = false
+
+
+func set_blackout(enabled: bool) -> void:
+	_blackout = enabled
+	_apply_theme_to_environment()
+	for id: int in _players:
+		var node: Node3D = _players[id]
+		var alive := world != null and world.players.has(id) and (world.players[id] as SimPlayer).alive
+		var halo := node.get_node_or_null("Halo") as Light3D
+		if halo != null:
+			halo.visible = _blackout and alive
+		var model := node.get_node_or_null("Model")
+		if model != null:
+			var spot := model.get_node_or_null("Flashlight") as Light3D
+			if spot != null:
+				spot.visible = _blackout and alive
+
+
 func _apply_theme_to_environment() -> void:
 	var t := _theme_data()
+	if _blackout:
+		if _light != null:
+			_light.light_color = Color(0.55, 0.65, 0.90)
+			_light.light_energy = 0.06
+		if _env != null:
+			_env.background_mode = Environment.BG_COLOR
+			_env.background_color = Color(0.02, 0.02, 0.05)
+			_env.ambient_light_color = Color(0.28, 0.34, 0.52)
+			_env.ambient_light_energy = 0.14
+			_env.glow_intensity = float(t["glow_intensity"])
+			_env.glow_bloom = float(t["glow_bloom"])
+			if _backdrop_mat != null:
+				_backdrop_mat.albedo_color = Color(0.08, 0.09, 0.14)
+		return
 	if _light != null:
 		_light.light_color = t["light_color"]
 		_light.light_energy = float(t["light_energy"])

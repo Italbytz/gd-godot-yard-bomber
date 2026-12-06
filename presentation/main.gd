@@ -87,6 +87,7 @@ var _match_diseases_btn: Button
 var _match_pos_btn: Button
 var _match_shake_btn: Button
 var _match_theme_btn: Button
+var _match_blackout_btn: Button
 var _help_lbl: Label
 var _lb_lbl: Label
 var _ais: Dictionary = {}
@@ -166,6 +167,7 @@ func _ready() -> void:
 	_apply_audio_config()
 	if view3d:
 		view3d.set_theme(_menu.config.arena_theme)
+		view3d.set_blackout(_menu.config.blackout_mode)
 	_open_menu()
 
 
@@ -1139,6 +1141,12 @@ func _build_couch_ui() -> void:
 	_match_theme_btn.pressed.connect(func() -> void: _adjust_match_option(_match_theme_btn, 1, true))
 	_shell.match_box.add_child(_match_theme_btn)
 
+	_match_blackout_btn = Button.new()
+	_match_blackout_btn.custom_minimum_size = Vector2(400, 44)
+	_match_blackout_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_match_blackout_btn.pressed.connect(func() -> void: _adjust_match_option(_match_blackout_btn, 1, true))
+	_shell.match_box.add_child(_match_blackout_btn)
+
 	var help_btn := Button.new()
 	help_btn.text = "❓ HILFE: EXTRAS & FELDER"
 	help_btn.custom_minimum_size = Vector2(400, 40)
@@ -1157,7 +1165,7 @@ func _build_couch_ui() -> void:
 	_help_lbl.text = "Extras: Bombe (+1), Flamme (+Reichweite), Skate (+Tempo), Kick (Treten), Handschuh (Werfen)\nFelder: Eis (Rutschig), Pfeile (Förderband), Löcher (Tödlich), Fallen (Teleport/Bombe)"
 	_shell.match_box.add_child(_help_lbl)
 
-	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [_match_pts_btn, _match_target_btn, _match_time_btn, _match_bomb_btn, _match_diseases_btn, _match_pos_btn, _match_shake_btn, _match_theme_btn, help_btn])
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [_match_pts_btn, _match_target_btn, _match_time_btn, _match_bomb_btn, _match_diseases_btn, _match_pos_btn, _match_shake_btn, _match_theme_btn, _match_blackout_btn, help_btn])
 
 	# Subpage: EXTRA (Bestenliste)
 	_shell.enable_extra_page("BESTENLISTE")
@@ -1406,6 +1414,10 @@ func _adjust_match_option(control: Control, step: int, wrap: bool) -> bool:
 		_menu.config.cycle_arena_theme(step, wrap)
 		if view3d:
 			view3d.set_theme(_menu.config.arena_theme)
+	elif control == _match_blackout_btn:
+		_menu.config.blackout_mode = not _menu.config.blackout_mode
+		if view3d:
+			view3d.set_blackout(_menu.config.blackout_mode)
 	else:
 		return false
 	_menu.config.save_to(SETTINGS_PATH)
@@ -1447,6 +1459,8 @@ func _refresh_couch_shell() -> void:
 		_match_shake_btn.text = "SCREEN-SHAKE: %s" % GameConfig.SHAKE_LEVELS[_menu.config.screen_shake]
 	if _match_theme_btn:
 		_match_theme_btn.text = "◀ ARENA-THEME: %s ▶" % _menu.config.arena_theme_label().to_upper()
+	if _match_blackout_btn:
+		_match_blackout_btn.text = "BLACKOUT (TASCHENLAMPE): %s" % ("AN" if _menu.config.blackout_mode else "AUS")
 	if _pause_theme_btn:
 		_pause_theme_btn.text = "ARENA-THEME: %s" % _menu.config.arena_theme_label().to_upper()
 	_shell.set_summary("%d Mensch(en) + %d KI-Bot(s)   •   Punkte: %d   •   %d s" % [humans, bots, _menu.config.points_to_win, _menu.config.round_time_s])

@@ -73,6 +73,7 @@ const ARENA_THEME_NAMES := {
 	"cyber_neon": "Shibuya",
 }
 var arena_theme: String = "classic"
+var blackout_mode: bool = false
 
 
 # --- Externe Kartenordner ---
@@ -439,6 +440,7 @@ func save_to(path: String) -> Error:
 	file.set_value("match", "round_time_s", round_time_s)
 	file.set_value("match", "bomb_countdown_ms", bomb_countdown_ms)
 	file.set_value("match", "diseases_enabled", diseases_enabled)
+	file.set_value("match", "blackout_mode", blackout_mode)
 	file.set_value("audio", "music", music_volume)
 	file.set_value("audio", "sfx", sfx_volume)
 	file.set_value("video", "screen_shake", screen_shake)
@@ -481,6 +483,7 @@ func load_from(path: String, known_maps: Array[String]) -> void:
 	var saved_countdown := int(file.get_value("match", "bomb_countdown_ms", bomb_countdown_ms))
 	bomb_countdown_ms = saved_countdown if BOMB_COUNTDOWNS_MS.has(saved_countdown) else SimConstants.BOMB_COUNTDOWN_MS
 	diseases_enabled = bool(file.get_value("match", "diseases_enabled", diseases_enabled))
+	blackout_mode = bool(file.get_value("match", "blackout_mode", blackout_mode))
 	music_volume = clampi(int(file.get_value("audio", "music", music_volume)), 0, VOLUME_LEVELS.size() - 1)
 	sfx_volume = clampi(int(file.get_value("audio", "sfx", sfx_volume)), 0, VOLUME_LEVELS.size() - 1)
 	screen_shake = clampi(int(file.get_value("video", "screen_shake", screen_shake)), 0, SHAKE_LEVELS.size() - 1)
