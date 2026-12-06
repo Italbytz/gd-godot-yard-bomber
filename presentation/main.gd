@@ -57,7 +57,7 @@ var _continue_unlock_at := 0
 var _menu := GameMenu.new()
 var _couch_lb := ArcadeLeaderboard.new("clanbomber")
 var _rankings := ArcadeRankings.new("clanbomber")
-var _rankings_eternal := false
+var _lb_view: ArcadeLeaderboardView
 var _shell: ArcadeMenuShell
 var _pause_overlay: ArcadePauseOverlay
 var _pause_theme_btn: Button
@@ -335,16 +335,28 @@ func _notification(what: int) -> void:
 		_menu.config.save_to(SETTINGS_PATH)
 
 
-func _populate_rankings(box: VBoxContainer) -> void:
-	_rankings.populate_view(box, "wins", {"wins": "SIEGE", "kills": "KILLS", "points": "PUNKTE", "rounds": "RUNDEN"}, _rankings_eternal, -1, "points")
+func _populate_rankings(_box: VBoxContainer = null) -> void:
+	if _lb_view:
+		_lb_view.refresh()
 
 
 func _record_match_rankings() -> void:
+	var active_count := 0
+	for slot in GameConfig.SLOT_COUNT:
+		if _menu.config.slots[slot] != GameConfig.Controller.OFF:
+			active_count += 1
+	var opponents := maxi(1, active_count - 1)
 	for slot in GameConfig.SLOT_COUNT:
 		if _menu.config.slots[slot] != GameConfig.Controller.OFF and _menu.config.slots[slot] != GameConfig.Controller.AI:
 			var id := slot + 1
 			var won := _match.match_winner == id or (_match.winning_team > 0 and _match.team_of(id) == _match.winning_team)
-			_rankings.record_result(_menu.config.name_of(slot), {"wins": int(won), "kills": _match.kills_of(id), "points": _match.points_of(id), "rounds": _match.rounds_played})
+			_rankings.record_result(_menu.config.name_of(slot), {
+				"wins": int(won),
+				"kills": _match.kills_of(id),
+				"points": _match.points_of(id),
+				"rounds": _match.rounds_played,
+				"opponents": opponents,
+			})
 
 
 # Anzeigenamen der Spieler (Spieler-ID = Platz + 1).
@@ -1150,10 +1162,22 @@ func _build_couch_ui() -> void:
 	# Subpage: EXTRA (Bestenliste)
 	_shell.enable_extra_page("BESTENLISTE")
 	const ArcadeLeaderboardView = preload("res://addons/arcade_ui/arcade_leaderboard_view.gd")
-	var lb_view := ArcadeLeaderboardView.new()
-	lb_view.setup(_rankings, {"wins": "SIEGE", "kills": "KILLS", "points": "PUNKTE", "rounds": "RUNDEN"}, "wins", "points")
-	_shell.extra_box.add_child(lb_view)
-	_shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_view.toggle_btn, lb_view.reset_btn])
+	_lb_view = ArcadeLeaderboardView.new()
+	_lb_view.setup(_rankings, {}, "kill_rate", "points_per_round", null, true, {
+		"highscores": {
+			"metric": "kill_rate",
+			"tie_breaker": "points_per_round",
+			"columns": {"kill_rate": "K/R·G", "kills": "KILLS", "points": "PUNKTE", "rounds": "RUNDEN"},
+			"options": {"min_wins": 1},
+		},
+		"eternal": {
+			"metric": "damped_win_rate",
+			"tie_breaker": "wins",
+			"columns": {"win_rate": "SIEG-%", "wins": "SIEGE", "kills": "KILLS", "points": "PUNKTE"},
+		},
+	})
+	_shell.extra_box.add_child(_lb_view)
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [_lb_view.toggle_btn, _lb_view.reset_btn])
 
 	# Pause & MatchOver & NameModal
 	_pause_overlay = ArcadePauseOverlay.new()
