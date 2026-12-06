@@ -469,6 +469,8 @@ func _load_theme_scene(key: String, fallback: PackedScene) -> PackedScene:
 func _is_accent_wall_cell(cell: Vector2i) -> bool:
 	if world == null or not _theme_data().has("wall_accent_scene"):
 		return false
+	if cell.x <= 0 or cell.x >= world.board.width - 1 or cell.y <= 0 or cell.y >= world.board.height - 1:
+		return false
 	for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
 		if world.board.get_tile(cell + d) == SimTile.Type.WALL:
 			return false
