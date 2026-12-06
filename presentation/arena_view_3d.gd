@@ -132,7 +132,8 @@ const THEMES := {
 		"floor_color": Color.WHITE,
 		"floor_texture": "res://assets/textures/tiles/tile_floor_soundsystem_yard.png",
 		"sky_texture": "res://assets/textures/sky/sky_soundsystem_yard.png",
-		"wall_scene": "res://assets/models/themes/kingston_speaker_wall.glb",
+		"wall_scene": "",
+		"wall_accent_scene": "res://assets/models/themes/kingston_speaker_wall.glb",
 		"box_scene": "res://assets/models/themes/kingston_vinyl_crate.glb",
 		"box_scale": 1.0,
 		"light_color": Color(1.0, 0.80, 0.54),
@@ -144,15 +145,16 @@ const THEMES := {
 		"glow_bloom": 0.18,
 		"arrow_emission": Color(1.0, 0.55, 0.10),
 		"trap_emission": Color(0.95, 0.22, 0.35),
-		"wall_tint": Color.WHITE,
+		"wall_tint": Color(0.28, 0.25, 0.28),
 		"box_tint": Color.WHITE,
-		"slab_tint": Color(0.28, 0.24, 0.26),
+		"slab_tint": Color(0.24, 0.20, 0.22),
 	},
 	"cyber_neon": {
 		"floor_color": Color(0.75, 0.78, 0.90),
 		"floor_texture": "res://assets/textures/tiles/tile_floor_cyber_neon.png",
 		"sky_texture": "res://assets/textures/sky/sky_cyber_neon.png",
-		"wall_scene": "res://assets/models/themes/shibuya_vending_wall.glb",
+		"wall_scene": "",
+		"wall_accent_scene": "res://assets/models/themes/shibuya_vending_wall.glb",
 		"box_scene": "res://assets/models/themes/shibuya_lantern_crate.glb",
 		"box_scale": 1.0,
 		"light_color": Color(0.68, 0.52, 0.95),
@@ -164,7 +166,8 @@ const THEMES := {
 		"glow_bloom": 0.14,
 		"arrow_emission": Color(0.0, 0.78, 0.85),
 		"trap_emission": Color(0.85, 0.14, 0.60),
-		"wall_tint": Color.WHITE,
+		"wall_tint": Color(0.22, 0.28, 0.56),
+		"wall_emission": Color(0.20, 0.14, 0.48),
 		"box_tint": Color.WHITE,
 		"slab_tint": Color(0.12, 0.14, 0.26),
 	},
@@ -463,12 +466,24 @@ func _load_theme_scene(key: String, fallback: PackedScene) -> PackedScene:
 	return fallback
 
 
+func _is_accent_wall_cell(cell: Vector2i) -> bool:
+	if world == null or not _theme_data().has("wall_accent_scene"):
+		return false
+	for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		if world.board.get_tile(cell + d) == SimTile.Type.WALL:
+			return false
+	return true
+
+
 func _make_wall(cell: Vector2i) -> void:
-	var wall: Node3D = _load_theme_scene("wall_scene", WALL_SCENE).instantiate()
+	var t := _theme_data()
+	var use_accent := _is_accent_wall_cell(cell)
+	var scene_key := "wall_accent_scene" if use_accent else "wall_scene"
+	var wall: Node3D = _load_theme_scene(scene_key, WALL_SCENE).instantiate()
 	wall.scale = Vector3(0.98, 1.0, 0.98)
 	wall.position = Vector3(cell.x + 0.5, 0, cell.y + 0.5)
-	var t := _theme_data()
-	_tint_meshes(wall, t["wall_tint"], t.get("wall_emission", Color.BLACK), 0.22 if t.has("wall_emission") else 0.0)
+	if not use_accent:
+		_tint_meshes(wall, t["wall_tint"], t.get("wall_emission", Color.BLACK), 0.18 if t.has("wall_emission") else 0.0)
 	_static_root.add_child(wall)
 	var wall_slab := _make_slab_mesh()
 	wall_slab.scale = Vector3(1.0 / 0.98, 1.0, 1.0 / 0.98)
