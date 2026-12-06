@@ -97,7 +97,8 @@ var _mods_ice_btn: Button
 var _mods_back_btn: Button
 var _match_main_controls: Array[Control] = []
 var _mods_submenu_open := false
-var _help_lbl: Label
+var _help_rich: RichTextLabel
+var _help_tab_idx := 0
 var _lb_lbl: Label
 var _ais: Dictionary = {}
 var _bgm := AudioStreamPlayer.new()
@@ -1164,27 +1165,13 @@ func _build_couch_ui() -> void:
 	_match_mods_btn.pressed.connect(func() -> void: _set_mods_submenu(true))
 	_shell.match_box.add_child(_match_mods_btn)
 
-	var help_btn := Button.new()
-	help_btn.text = "❓ HILFE: EXTRAS & FELDER"
-	help_btn.custom_minimum_size = Vector2(400, 40)
-	help_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	help_btn.pressed.connect(func() -> void:
-		if _help_lbl:
-			_help_lbl.visible = not _help_lbl.visible
-	)
-	_shell.match_box.add_child(help_btn)
-
-	_help_lbl = Label.new()
-	_help_lbl.visible = false
-	_help_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_help_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_help_lbl.add_theme_font_size_override("font_size", 13)
-	_help_lbl.text = "Extras: Bombe (+1), Flamme (+Reichweite), Skate (+Tempo), Kick (Treten), Handschuh (Werfen)\nFelder: Eis (Rutschig), Pfeile (Förderband), Löcher (Tödlich), Fallen (Teleport/Bombe)"
-	_shell.match_box.add_child(_help_lbl)
-
-	_match_main_controls = [_match_pts_btn, _match_target_btn, _match_time_btn, _match_bomb_btn, _match_diseases_btn, _match_pos_btn, _match_shake_btn, _match_theme_btn, _match_mods_btn, help_btn]
+	_match_main_controls = [_match_pts_btn, _match_target_btn, _match_time_btn, _match_bomb_btn, _match_diseases_btn, _match_pos_btn, _match_shake_btn, _match_theme_btn, _match_mods_btn]
 	_build_mods_submenu()
 	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, _match_main_controls)
+
+	# Subpage: HILFE
+	_shell.enable_help_page("HILFE")
+	_build_help_page()
 
 	# Subpage: EXTRA (Bestenliste)
 	_shell.enable_extra_page("BESTENLISTE")
@@ -1610,8 +1597,6 @@ func _set_mods_submenu(show_mods: bool) -> void:
 			ctrl.visible = not show_mods
 	if not show_mods and _series_controls.has("refresh"):
 		(_series_controls["refresh"] as Callable).call()
-	if _help_lbl and show_mods:
-		_help_lbl.visible = false
 	_mods_box.visible = show_mods
 	var focus_list: Array[Control] = []
 	if show_mods:
@@ -1634,3 +1619,80 @@ static func _format_active_mods(mods: Dictionary) -> String:
 	if bool(mods.get("ice_age", false)):
 		tags.append("❄️ EISZEIT")
 	return "  •  ".join(tags)
+
+
+func _build_help_page() -> void:
+	if _shell == null or _shell.help_box == null:
+		return
+	var tab_row := HBoxContainer.new()
+	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	tab_row.add_theme_constant_override("separation", 12)
+	_shell.help_box.add_child(tab_row)
+
+	var tab1 := Button.new()
+	tab1.text = "1. STEUERUNG & FELDER"
+	tab1.custom_minimum_size = Vector2(240, 40)
+	tab_row.add_child(tab1)
+
+	var tab2 := Button.new()
+	tab2.text = "2. EXTRAS & KRANKHEITEN"
+	tab2.custom_minimum_size = Vector2(260, 40)
+	tab_row.add_child(tab2)
+
+	ArcadeNav.wire_row_focus([tab1, tab2], true)
+
+	_help_rich = RichTextLabel.new()
+	_help_rich.bbcode_enabled = true
+	_help_rich.fit_content = false
+	_help_rich.scroll_active = true
+	_help_rich.custom_minimum_size = Vector2(760, 320)
+	_help_rich.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_help_rich.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_shell.help_box.add_child(_help_rich)
+
+	tab1.pressed.connect(func() -> void: _update_help_content(0))
+	tab2.pressed.connect(func() -> void: _update_help_content(1))
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.HELP, [tab1, tab2])
+	_update_help_content(0)
+
+
+func _update_help_content(tab_idx: int) -> void:
+	_help_tab_idx = tab_idx
+	if _help_rich == null:
+		return
+	if tab_idx == 0:
+		var lines: Array[String] = [
+			"[color=#66aaff][b]%s[/b][/color]" % I18n.text("MENU_HELP_TAB_CONTROLS"),
+			I18n.text("MENU_HELP_P1"),
+			I18n.text("MENU_HELP_P2"),
+			I18n.text("MENU_HELP_PAD"),
+			"",
+			"[color=#ffaa44][b]SPEZIALFELDER:[/b][/color]",
+			"  • [b]Eis:[/b] Rutschiger Untergrund (schiebt Bomber & Bomben weiter).",
+			"  • [b]Pfeile:[/b] Förderband (lenkt gelegte Bomben in Pfeilrichtung um).",
+			"  • [b]Löcher:[/b] Tödlicher Abgrund (im Sudden Death wachsen Löcher von außen ein).",
+			"  • [b]Fallen:[/b] Zündet oder schleudert Bomben auf ein zufälliges Feld.",
+			"",
+			I18n.text("MENU_HELP_SHORTCUTS"),
+			I18n.text("MENU_HELP_ESC"),
+			I18n.text("MENU_HELP_M"),
+			I18n.text("MENU_HELP_F4"),
+			I18n.text("MENU_HELP_R"),
+			I18n.text("MENU_HELP_F5"),
+		]
+		_help_rich.text = "\n".join(lines)
+	else:
+		var lines: Array[String] = [
+			"[color=#66ff66][b]%s[/b][/color]" % I18n.text("MENU_HELP_EXTRAS_HEADER"),
+			"  [img=26x26]res://assets/textures/drops/token_bomb.png[/img]  [b]%s[/b]: %s" % [I18n.text("EXTRA_BOMB_TITLE"), I18n.text("EXTRA_BOMB_DESC")],
+			"  [img=26x26]res://assets/textures/drops/token_power.png[/img]  [b]%s[/b]: %s" % [I18n.text("EXTRA_POWER_TITLE"), I18n.text("EXTRA_POWER_DESC")],
+			"  [img=26x26]res://assets/textures/drops/token_skate.png[/img]  [b]%s[/b]: %s" % [I18n.text("EXTRA_SKATE_TITLE"), I18n.text("EXTRA_SKATE_DESC")],
+			"  [img=26x26]res://assets/textures/drops/token_kick.png[/img]  [b]%s[/b]: %s" % [I18n.text("EXTRA_KICK_TITLE"), I18n.text("EXTRA_KICK_DESC")],
+			"  [img=26x26]res://assets/textures/drops/token_glove.png[/img]  [b]%s[/b]: %s" % [I18n.text("EXTRA_GLOVE_TITLE"), I18n.text("EXTRA_GLOVE_DESC")],
+			"",
+			"[color=#ff8a80][b]%s[/b][/color]" % I18n.text("MENU_HELP_DISEASES_HEADER"),
+			"  [img=26x26]res://assets/textures/drops/token_overdrive.png[/img]  [b]%s[/b]: %s" % [I18n.text("DISEASE_OVERDRIVE_TITLE"), I18n.text("DISEASE_OVERDRIVE_DESC")],
+			"  [img=26x26]res://assets/textures/drops/token_reverse.png[/img]  [b]%s[/b]: %s" % [I18n.text("DISEASE_REVERSE_TITLE"), I18n.text("DISEASE_REVERSE_DESC")],
+			"  [img=26x26]res://assets/textures/drops/token_autobomb.png[/img]  [b]%s[/b]: %s" % [I18n.text("DISEASE_AUTOBOMB_TITLE"), I18n.text("DISEASE_AUTOBOMB_DESC")],
+		]
+		_help_rich.text = "\n".join(lines)
