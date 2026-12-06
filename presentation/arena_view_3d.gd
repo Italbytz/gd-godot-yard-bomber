@@ -600,12 +600,12 @@ func _make_player(id: int) -> Node3D:
 	spot.name = "Flashlight"
 	spot.position = Vector3(0.0, 0.72, 0.28)
 	spot.rotation = Vector3(deg_to_rad(-18.0), PI, 0.0)
-	spot.spot_range = 7.5
-	spot.spot_angle = 36.0
-	spot.spot_attenuation = 1.1
-	spot.light_energy = 4.5
+	spot.spot_range = 6.5
+	spot.spot_angle = 32.0
+	spot.spot_attenuation = 1.15
+	spot.light_energy = 6.5
 	spot.light_color = Color(1.0, 0.96, 0.86)
-	spot.shadow_enabled = false
+	spot.shadow_enabled = true
 	spot.visible = _blackout
 	model.add_child(spot)
 	root.add_child(model)
@@ -625,9 +625,9 @@ func _make_player(id: int) -> Node3D:
 	var halo := OmniLight3D.new()
 	halo.name = "Halo"
 	halo.position = Vector3(0.0, 0.75, 0.0)
-	halo.omni_range = 2.2
-	halo.omni_attenuation = 1.6
-	halo.light_energy = 0.85
+	halo.omni_range = 1.15
+	halo.omni_attenuation = 1.8
+	halo.light_energy = 0.45
 	halo.light_color = ring_color.lightened(0.35)
 	halo.visible = _blackout
 	root.add_child(halo)
@@ -638,6 +638,7 @@ func _make_player(id: int) -> Node3D:
 	tag.pixel_size = 0.006
 	tag.position = Vector3(0, 1.25, 0)
 	tag.no_depth_test = true
+	tag.visible = not _blackout
 	root.add_child(tag)
 	add_child(root)
 	var animations := _animation_player(root)
@@ -1080,6 +1081,9 @@ func set_blackout(enabled: bool) -> void:
 		var halo := node.get_node_or_null("Halo") as Light3D
 		if halo != null:
 			halo.visible = _blackout and alive
+		var tag := node.get_node_or_null("Tag") as Node3D
+		if tag != null:
+			tag.visible = (not _blackout) and alive
 		var model := node.get_node_or_null("Model")
 		if model != null:
 			var spot := model.get_node_or_null("Flashlight") as Light3D
@@ -1092,16 +1096,16 @@ func _apply_theme_to_environment() -> void:
 	if _blackout:
 		if _light != null:
 			_light.light_color = Color(0.55, 0.65, 0.90)
-			_light.light_energy = 0.06
+			_light.light_energy = 0.0
 		if _env != null:
 			_env.background_mode = Environment.BG_COLOR
-			_env.background_color = Color(0.02, 0.02, 0.05)
-			_env.ambient_light_color = Color(0.28, 0.34, 0.52)
-			_env.ambient_light_energy = 0.14
+			_env.background_color = Color(0.005, 0.005, 0.01)
+			_env.ambient_light_color = Color(0.06, 0.08, 0.14)
+			_env.ambient_light_energy = 0.015
 			_env.glow_intensity = float(t["glow_intensity"])
 			_env.glow_bloom = float(t["glow_bloom"])
 			if _backdrop_mat != null:
-				_backdrop_mat.albedo_color = Color(0.08, 0.09, 0.14)
+				_backdrop_mat.albedo_color = Color(0.01, 0.01, 0.02)
 		return
 	if _light != null:
 		_light.light_color = t["light_color"]
