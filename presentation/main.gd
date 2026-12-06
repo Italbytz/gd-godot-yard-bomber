@@ -447,11 +447,12 @@ func _try_load_map(map_name: String) -> bool:
 			h_names.append(_player_name(pid))
 			h_cols.append(ArenaView3D.PLAYER_COLORS[slot % ArenaView3D.PLAYER_COLORS.size()])
 		_hud_bar.setup_slots(h_names, h_cols, _hud_player_ids.size())
+		_hud_bar.set_compact(true)
+		_hud_bar.set_center_subtitle(map_name.get_basename().to_upper())
 		_hud_bar.set_arcade_accent(ArcadeThemes.accent_color(_menu.config.arena_theme))
 		for hi in range(_hud_player_ids.size()):
 			var pid := _hud_player_ids[hi]
 			_hud_bar.set_score(hi, int(_match.points.get(pid, 0)))
-			_hud_bar.set_meter(hi, 1.0, true)
 		_hud_bar.set_timer(_world.round_time_ms / 1000.0)
 		_hud_bar.visible = true
 	if _countdown_overlay:
@@ -892,11 +893,6 @@ func _update_countdown() -> void:
 			_hud_bar.set_center_text("SUDDEN")
 		else:
 			_hud_bar.set_timer(_world.round_time_ms / 1000.0)
-		for hi in range(_hud_player_ids.size()):
-			var pid := _hud_player_ids[hi]
-			var p: SimPlayer = _world.players.get(pid)
-			if p != null:
-				_hud_bar.set_meter(hi, 1.0 if p.alive else 0.0, true)
 
 
 func _check_round_end() -> void:
