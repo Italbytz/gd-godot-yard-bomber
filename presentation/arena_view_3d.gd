@@ -627,9 +627,9 @@ func _make_player(id: int) -> Node3D:
 	var halo := OmniLight3D.new()
 	halo.name = "Halo"
 	halo.position = Vector3(0.0, 0.75, 0.0)
-	halo.omni_range = 1.15
-	halo.omni_attenuation = 1.8
-	halo.light_energy = 0.45
+	halo.omni_range = 1.45
+	halo.omni_attenuation = 1.6
+	halo.light_energy = 0.55
 	halo.light_color = ring_color.lightened(0.35)
 	halo.visible = _blackout
 	root.add_child(halo)
@@ -1103,18 +1103,18 @@ func _apply_theme_to_environment() -> void:
 	if _blackout:
 		if _light != null:
 			_light.light_color = Color(0.55, 0.65, 0.90)
-			_light.light_energy = 0.0
+			_light.light_energy = 0.04
 		if _env != null:
 			_env.background_mode = Environment.BG_COLOR
-			_env.background_color = Color(0.005, 0.005, 0.01)
+			_env.background_color = Color(0.01, 0.012, 0.02)
 			_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			_env.ambient_light_sky_contribution = 0.0
-			_env.ambient_light_color = Color(0.04, 0.05, 0.09)
-			_env.ambient_light_energy = 0.02
+			_env.ambient_light_color = Color(0.18, 0.22, 0.34)
+			_env.ambient_light_energy = 0.09
 			_env.glow_intensity = 0.25
 			_env.glow_bloom = 0.05
 			if _backdrop_mat != null:
-				_backdrop_mat.albedo_color = Color(0.01, 0.01, 0.02)
+				_backdrop_mat.albedo_color = Color(0.02, 0.025, 0.04)
 		return
 	if _light != null:
 		_light.light_color = t["light_color"]
