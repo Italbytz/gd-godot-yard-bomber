@@ -492,7 +492,9 @@ func _make_wall(cell: Vector2i) -> void:
 	wall.scale = Vector3(0.98, 1.0, 0.98)
 	wall.position = Vector3(cell.x + 0.5, 0, cell.y + 0.5)
 	if not use_accent:
-		_tint_meshes(wall, t["wall_tint"], t.get("wall_emission", Color.BLACK), 0.18 if t.has("wall_emission") else 0.0)
+		_tint_meshes(wall, t["wall_tint"], t.get("wall_emission", Color.BLACK), 0.0 if _blackout else (0.18 if t.has("wall_emission") else 0.0))
+	elif _blackout:
+		_tint_meshes(wall, Color.WHITE)
 	_static_root.add_child(wall)
 	var wall_slab := _make_slab_mesh()
 	wall_slab.scale = Vector3(1.0 / 0.98, 1.0, 1.0 / 0.98)
@@ -516,7 +518,7 @@ func _make_tile_root(cell: Vector2i, tile: int) -> void:
 			var crate: Node3D = _load_theme_scene("box_scene", BOX_SCENE).instantiate()
 			crate.scale = Vector3.ONE * float(t.get("box_scale", 1.75))
 			crate.position = root.position
-			_tint_meshes(crate, t["box_tint"], t.get("box_emission", Color.BLACK), 0.25 if t.has("box_emission") else 0.0)
+			_tint_meshes(crate, t["box_tint"], t.get("box_emission", Color.BLACK), 0.0 if _blackout else (0.25 if t.has("box_emission") else 0.0))
 			add_child(crate)
 			_boxes[cell] = crate
 		SimTile.Type.ICE:
@@ -1073,8 +1075,13 @@ var _blackout: bool = false
 
 
 func set_blackout(enabled: bool) -> void:
+	if _blackout == enabled:
+		return
 	_blackout = enabled
+	_materials.clear()
 	_apply_theme_to_environment()
+	if world != null:
+		_rebuild_board()
 	for id: int in _players:
 		var node: Node3D = _players[id]
 		var alive := world != null and world.players.has(id) and (world.players[id] as SimPlayer).alive
@@ -1100,10 +1107,12 @@ func _apply_theme_to_environment() -> void:
 		if _env != null:
 			_env.background_mode = Environment.BG_COLOR
 			_env.background_color = Color(0.005, 0.005, 0.01)
-			_env.ambient_light_color = Color(0.06, 0.08, 0.14)
-			_env.ambient_light_energy = 0.015
-			_env.glow_intensity = float(t["glow_intensity"])
-			_env.glow_bloom = float(t["glow_bloom"])
+			_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			_env.ambient_light_sky_contribution = 0.0
+			_env.ambient_light_color = Color(0.04, 0.05, 0.09)
+			_env.ambient_light_energy = 0.02
+			_env.glow_intensity = 0.25
+			_env.glow_bloom = 0.05
 			if _backdrop_mat != null:
 				_backdrop_mat.albedo_color = Color(0.01, 0.01, 0.02)
 		return
@@ -1111,6 +1120,8 @@ func _apply_theme_to_environment() -> void:
 		_light.light_color = t["light_color"]
 		_light.light_energy = float(t["light_energy"])
 	if _env != null:
+		_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if _env.sky != null else Environment.AMBIENT_SOURCE_COLOR
+		_env.ambient_light_sky_contribution = 0.5
 		var sky_path := str(t.get("sky_texture", "res://assets/textures/sky/sky_clouds.png"))
 		if sky_path != "" and ResourceLoader.exists(sky_path):
 			var sky_tex := load(sky_path) as Texture2D
@@ -1132,7 +1143,7 @@ func _apply_theme_to_environment() -> void:
 
 
 func _tint_meshes(node: Node, tint: Color, emission_col: Color = Color.BLACK, emission_energy: float = 0.0) -> void:
-	if tint == Color.WHITE and emission_energy <= 0.0:
+	if not _blackout and tint == Color.WHITE and emission_energy <= 0.0:
 		return
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
@@ -1142,7 +1153,10 @@ func _tint_meshes(node: Node, tint: Color, emission_col: Color = Color.BLACK, em
 				if mat is StandardMaterial3D:
 					var dup := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
 					dup.albedo_color = dup.albedo_color * tint
-					if emission_energy > 0.0:
+					if _blackout:
+						dup.emission_enabled = false
+						dup.emission_energy_multiplier = 0.0
+					elif emission_energy > 0.0:
 						dup.metallic = 0.6
 						dup.roughness = 0.25
 						dup.emission_enabled = true
@@ -1171,9 +1185,10 @@ func _floor_material() -> StandardMaterial3D:
 		material.uv1_triplanar = false
 		material.roughness = 0.35
 		material.metallic = 0.45
-		material.emission_enabled = true
-		material.emission_texture = tex
-		material.emission_energy_multiplier = 0.28
+		if not _blackout:
+			material.emission_enabled = true
+			material.emission_texture = tex
+			material.emission_energy_multiplier = 0.28
 	else:
 		material.uv1_triplanar = true
 		material.uv1_world_triplanar = true
@@ -1191,7 +1206,7 @@ func _slab_material() -> StandardMaterial3D:
 	var tint: Color = t.get("slab_tint", t.get("wall_tint", Color.WHITE))
 	material.albedo_color = tint if t.has("slab_tint") else Color(tint.r * 0.42, tint.g * 0.42, tint.b * 0.42, 1.0)
 	material.roughness = 0.85
-	if t.has("wall_emission"):
+	if t.has("wall_emission") and not _blackout:
 		material.emission_enabled = true
 		material.emission = t["wall_emission"]
 		material.emission_energy_multiplier = 0.06
@@ -1221,7 +1236,7 @@ func _arrow_material() -> StandardMaterial3D:
 	material.emission_enabled = true
 	material.emission_texture = tex
 	material.emission = _theme_data()["arrow_emission"]
-	material.emission_energy_multiplier = 0.85
+	material.emission_energy_multiplier = 0.15 if _blackout else 0.85
 	_materials[key] = material
 	return material
 
@@ -1240,7 +1255,7 @@ func _trap_material() -> StandardMaterial3D:
 	material.emission_enabled = true
 	material.emission_texture = tex
 	material.emission = _theme_data()["trap_emission"]
-	material.emission_energy_multiplier = 0.65
+	material.emission_energy_multiplier = 0.15 if _blackout else 0.65
 	_materials[key] = material
 	return material
 
