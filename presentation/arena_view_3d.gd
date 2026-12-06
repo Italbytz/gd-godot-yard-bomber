@@ -512,6 +512,8 @@ func _make_tile_root(cell: Vector2i, tile: int) -> void:
 	floor_node.scale = Vector3.ONE * 1.005
 	root.add_child(floor_node)
 	root.add_child(_make_slab_mesh())
+	if _ice_age and tile == SimTile.Type.GROUND:
+		root.add_child(_add_plane(_ice_material(), Vector3(0, 0.02, 0)))
 	match tile:
 		SimTile.Type.BOX:
 			var t := _theme_data()
@@ -1072,6 +1074,15 @@ func set_theme(theme_id: String) -> void:
 
 
 var _blackout: bool = false
+var _ice_age: bool = false
+
+
+func set_ice_age(enabled: bool) -> void:
+	if _ice_age == enabled:
+		return
+	_ice_age = enabled
+	if world != null:
+		_rebuild_board()
 
 
 func set_blackout(enabled: bool) -> void:

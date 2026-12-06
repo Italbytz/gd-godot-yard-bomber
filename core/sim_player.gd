@@ -39,10 +39,11 @@ var disease_ms := 0
 var move_dir := Vector2i.ZERO
 # Bruchrest in Tausendstel-Pixeln, damit Geschwindigkeit unabhängig von der Tickrate exakt bleibt.
 var move_remainder_milli := 0
+var speed_bonus := 0
 
 
 func speed() -> int:
-	var value := SimConstants.BASE_PLAYER_SPEED + SimConstants.SKATEBOARD_SPEED_BONUS * mini(skateboards, SimConstants.MAX_SKATEBOARDS)
+	var value := SimConstants.BASE_PLAYER_SPEED + speed_bonus + SimConstants.SKATEBOARD_SPEED_BONUS * mini(skateboards, SimConstants.MAX_SKATEBOARDS)
 	if disease == SimExtra.Type.OVERDRIVE:
 		value += SimConstants.OVERDRIVE_SPEED_BONUS
 	return value

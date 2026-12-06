@@ -32,6 +32,9 @@ var disabled_extras: Array = []
 # Verbleibende Rundenzeit; unter 0 beginnt der Sudden Death.
 var round_time_ms := SimConstants.ROUND_TIME_MS
 var bomb_countdown_ms := SimConstants.BOMB_COUNTDOWN_MS
+var hyper_mode := false
+var max_power_mode := false
+var ice_age_mode := false
 var observer := SimObserver.new()
 # Zelle -> Restzeit in ms, bis ein verschwindendes Feld zum Loch wird.
 var vanishing: Dictionary = {}
@@ -113,7 +116,7 @@ func place_bomb(player_id: int) -> SimBomb:
 	bomb.owner_id = player_id
 	bomb.cell = player.cell
 	bomb.power = player.power
-	bomb.timer_ms = bomb_countdown_ms
+	bomb.timer_ms = maxi(1000, int(roundi(bomb_countdown_ms * 0.6))) if hyper_mode else bomb_countdown_ms
 	bombs.append(bomb)
 	player.active_bombs += 1
 	bomb_placed.emit(bomb)
@@ -199,11 +202,28 @@ func _move_players(dt_ms: int) -> void:
 		player.moved = player.pos != before
 
 
+func apply_round_mods(mods: Dictionary) -> void:
+	hyper_mode = bool(mods.get("hyper", false))
+	max_power_mode = bool(mods.get("max_power", false))
+	ice_age_mode = bool(mods.get("ice_age", false))
+	for player: SimPlayer in players.values():
+		player.speed_bonus = 45 if hyper_mode else 0
+		if max_power_mode:
+			player.max_bombs = maxi(player.max_bombs, 4)
+			player.power = maxi(player.power, 5)
+			player.can_kick = true
+
+
+func _is_ice_cell(cell: Vector2i) -> bool:
+	var t := board.get_tile(cell)
+	return t == SimTile.Type.ICE or (ice_age_mode and t == SimTile.Type.GROUND)
+
+
 # Eis schiebt jede Figur mit 80 px/s in ihre letzte Blickrichtung weiter.
 func _slide_on_ice(dt_ms: int) -> void:
 	for id in players:
 		var player: SimPlayer = players[id]
-		if not player.alive or board.get_tile(player.cell) != SimTile.Type.ICE:
+		if not player.alive or not _is_ice_cell(player.cell):
 			player.ice_remainder_milli = 0
 			continue
 		player.ice_remainder_milli += SimConstants.ICE_SPEED * dt_ms
@@ -226,7 +246,7 @@ func _move_bombs(dt_ms: int) -> void:
 			_fly(bomb, dt_ms)
 		elif bomb.move_dir != Vector2i.ZERO:
 			var speed := SimConstants.BOMB_SPEED
-			if board.get_tile(bomb.cell) == SimTile.Type.ICE:
+			if _is_ice_cell(bomb.cell):
 				speed += SimConstants.ICE_SPEED
 			bomb.move_remainder_milli += speed * dt_ms
 			var span := bomb.move_remainder_milli / 1000

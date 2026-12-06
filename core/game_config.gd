@@ -73,7 +73,13 @@ const ARENA_THEME_NAMES := {
 	"cyber_neon": "Shibuya",
 }
 var arena_theme: String = "classic"
+enum ModMode { OFF, FIXED, RANDOM }
+const MOD_MODE_NAMES: Array[String] = ["AUS", "FEST", "ZUFALL PRO RUNDE"]
+var mod_mode: int = ModMode.OFF
 var blackout_mode: bool = false
+var mod_hyper: bool = false
+var mod_max_power: bool = false
+var mod_ice_age: bool = false
 
 
 # --- Externe Kartenordner ---
@@ -425,6 +431,57 @@ func arena_theme_label() -> String:
 	return str(ARENA_THEME_NAMES.get(arena_theme, "Standard"))
 
 
+func cycle_mod_mode(step: int = 1, wrap: bool = true) -> void:
+	if wrap:
+		mod_mode = posmod(mod_mode + step, MOD_MODE_NAMES.size())
+	else:
+		mod_mode = clampi(mod_mode + step, 0, MOD_MODE_NAMES.size() - 1)
+
+
+func mod_mode_label() -> String:
+	return MOD_MODE_NAMES[clampi(mod_mode, 0, MOD_MODE_NAMES.size() - 1)]
+
+
+func mod_summary_label() -> String:
+	if mod_mode == ModMode.OFF:
+		return "AUS"
+	var count := int(blackout_mode) + int(mod_hyper) + int(mod_max_power) + int(mod_ice_age)
+	if mod_mode == ModMode.RANDOM:
+		return "ZUFALL (%d)" % (4 if count == 0 else count)
+	return "%d AKTIV" % count if count > 0 else "FEST (0)"
+
+
+func resolve_round_mods(rng: RandomNumberGenerator) -> Dictionary:
+	var result := {
+		"blackout": false,
+		"hyper": false,
+		"max_power": false,
+		"ice_age": false,
+	}
+	if mod_mode == ModMode.OFF:
+		return result
+	if mod_mode == ModMode.FIXED:
+		result["blackout"] = blackout_mode
+		result["hyper"] = mod_hyper
+		result["max_power"] = mod_max_power
+		result["ice_age"] = mod_ice_age
+		return result
+	var pool: Array[String] = []
+	if blackout_mode:
+		pool.append("blackout")
+	if mod_hyper:
+		pool.append("hyper")
+	if mod_max_power:
+		pool.append("max_power")
+	if mod_ice_age:
+		pool.append("ice_age")
+	if pool.is_empty():
+		pool = ["blackout", "hyper", "max_power", "ice_age"]
+	var chosen := pool[rng.randi_range(0, pool.size() - 1)]
+	result[chosen] = true
+	return result
+
+
 # --- Speichern und Laden ---
 
 func save_to(path: String) -> Error:
@@ -440,7 +497,11 @@ func save_to(path: String) -> Error:
 	file.set_value("match", "round_time_s", round_time_s)
 	file.set_value("match", "bomb_countdown_ms", bomb_countdown_ms)
 	file.set_value("match", "diseases_enabled", diseases_enabled)
+	file.set_value("match", "mod_mode", mod_mode)
 	file.set_value("match", "blackout_mode", blackout_mode)
+	file.set_value("match", "mod_hyper", mod_hyper)
+	file.set_value("match", "mod_max_power", mod_max_power)
+	file.set_value("match", "mod_ice_age", mod_ice_age)
 	file.set_value("audio", "music", music_volume)
 	file.set_value("audio", "sfx", sfx_volume)
 	file.set_value("video", "screen_shake", screen_shake)
@@ -483,7 +544,11 @@ func load_from(path: String, known_maps: Array[String]) -> void:
 	var saved_countdown := int(file.get_value("match", "bomb_countdown_ms", bomb_countdown_ms))
 	bomb_countdown_ms = saved_countdown if BOMB_COUNTDOWNS_MS.has(saved_countdown) else SimConstants.BOMB_COUNTDOWN_MS
 	diseases_enabled = bool(file.get_value("match", "diseases_enabled", diseases_enabled))
+	mod_mode = clampi(int(file.get_value("match", "mod_mode", mod_mode)), 0, MOD_MODE_NAMES.size() - 1)
 	blackout_mode = bool(file.get_value("match", "blackout_mode", blackout_mode))
+	mod_hyper = bool(file.get_value("match", "mod_hyper", mod_hyper))
+	mod_max_power = bool(file.get_value("match", "mod_max_power", mod_max_power))
+	mod_ice_age = bool(file.get_value("match", "mod_ice_age", mod_ice_age))
 	music_volume = clampi(int(file.get_value("audio", "music", music_volume)), 0, VOLUME_LEVELS.size() - 1)
 	sfx_volume = clampi(int(file.get_value("audio", "sfx", sfx_volume)), 0, VOLUME_LEVELS.size() - 1)
 	screen_shake = clampi(int(file.get_value("video", "screen_shake", screen_shake)), 0, SHAKE_LEVELS.size() - 1)

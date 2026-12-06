@@ -87,7 +87,15 @@ var _match_diseases_btn: Button
 var _match_pos_btn: Button
 var _match_shake_btn: Button
 var _match_theme_btn: Button
-var _match_blackout_btn: Button
+var _match_mods_btn: Button
+var _mods_box: VBoxContainer
+var _mods_mode_btn: Button
+var _mods_blackout_btn: Button
+var _mods_hyper_btn: Button
+var _mods_maxpower_btn: Button
+var _mods_ice_btn: Button
+var _mods_back_btn: Button
+var _match_main_controls: Array[Control] = []
 var _help_lbl: Label
 var _lb_lbl: Label
 var _ais: Dictionary = {}
@@ -433,9 +441,13 @@ func _try_load_map(map_name: String) -> bool:
 		if config.slots[slot] == GameConfig.Controller.AI:
 			_ais[slot + 1] = SimAI.new(slot + 1)
 	_match.register_players(_world.players.keys())
+	var active_mods := config.resolve_round_mods(_rng)
+	_world.apply_round_mods(active_mods)
 	_current_map = map_name
 	_connect_sounds()
 	view3d.bind(_world)
+	view3d.set_blackout(bool(active_mods["blackout"]))
+	view3d.set_ice_age(bool(active_mods["ice_age"]))
 	view3d.effects.shake_multiplier = _menu.config.shake_multiplier()
 	view3d.play_intro(INTRO_DURATION_S)
 	_intro = true
@@ -472,7 +484,11 @@ func _try_load_map(map_name: String) -> bool:
 	if _countdown_overlay:
 		_countdown_overlay.start(["3", "2", "1", "GO!"], 0.38)
 	if _announcement:
-		_announcement.show_banner(map_name.get_basename(), I18n.text("BANNER_MAP_BY") % data.author, ArcadeThemes.accent_color(_menu.config.arena_theme), 1.4)
+		var mod_tags := _format_active_mods(active_mods)
+		var sub := I18n.text("BANNER_MAP_BY") % data.author
+		if mod_tags != "":
+			sub = "%s  •  %s" % [mod_tags, sub]
+		_announcement.show_banner(map_name.get_basename(), sub, ArcadeThemes.accent_color(_menu.config.arena_theme), 1.6 if mod_tags != "" else 1.4)
 	_showing_map_banner = true
 	_update_countdown()
 	return true
@@ -1141,11 +1157,11 @@ func _build_couch_ui() -> void:
 	_match_theme_btn.pressed.connect(func() -> void: _adjust_match_option(_match_theme_btn, 1, true))
 	_shell.match_box.add_child(_match_theme_btn)
 
-	_match_blackout_btn = Button.new()
-	_match_blackout_btn.custom_minimum_size = Vector2(400, 44)
-	_match_blackout_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_match_blackout_btn.pressed.connect(func() -> void: _adjust_match_option(_match_blackout_btn, 1, true))
-	_shell.match_box.add_child(_match_blackout_btn)
+	_match_mods_btn = Button.new()
+	_match_mods_btn.custom_minimum_size = Vector2(400, 44)
+	_match_mods_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_match_mods_btn.pressed.connect(func() -> void: _set_mods_submenu(true))
+	_shell.match_box.add_child(_match_mods_btn)
 
 	var help_btn := Button.new()
 	help_btn.text = "❓ HILFE: EXTRAS & FELDER"
@@ -1165,7 +1181,9 @@ func _build_couch_ui() -> void:
 	_help_lbl.text = "Extras: Bombe (+1), Flamme (+Reichweite), Skate (+Tempo), Kick (Treten), Handschuh (Werfen)\nFelder: Eis (Rutschig), Pfeile (Förderband), Löcher (Tödlich), Fallen (Teleport/Bombe)"
 	_shell.match_box.add_child(_help_lbl)
 
-	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [_match_pts_btn, _match_target_btn, _match_time_btn, _match_bomb_btn, _match_diseases_btn, _match_pos_btn, _match_shake_btn, _match_theme_btn, _match_blackout_btn, help_btn])
+	_match_main_controls = [_match_pts_btn, _match_target_btn, _match_time_btn, _match_bomb_btn, _match_diseases_btn, _match_pos_btn, _match_shake_btn, _match_theme_btn, _match_mods_btn, help_btn]
+	_build_mods_submenu()
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, _match_main_controls)
 
 	# Subpage: EXTRA (Bestenliste)
 	_shell.enable_extra_page("BESTENLISTE")
@@ -1414,10 +1432,16 @@ func _adjust_match_option(control: Control, step: int, wrap: bool) -> bool:
 		_menu.config.cycle_arena_theme(step, wrap)
 		if view3d:
 			view3d.set_theme(_menu.config.arena_theme)
-	elif control == _match_blackout_btn:
+	elif control == _mods_mode_btn:
+		_menu.config.cycle_mod_mode(step, wrap)
+	elif control == _mods_blackout_btn:
 		_menu.config.blackout_mode = not _menu.config.blackout_mode
-		if view3d:
-			view3d.set_blackout(_menu.config.blackout_mode)
+	elif control == _mods_hyper_btn:
+		_menu.config.mod_hyper = not _menu.config.mod_hyper
+	elif control == _mods_maxpower_btn:
+		_menu.config.mod_max_power = not _menu.config.mod_max_power
+	elif control == _mods_ice_btn:
+		_menu.config.mod_ice_age = not _menu.config.mod_ice_age
 	else:
 		return false
 	_menu.config.save_to(SETTINGS_PATH)
@@ -1459,8 +1483,18 @@ func _refresh_couch_shell() -> void:
 		_match_shake_btn.text = "SCREEN-SHAKE: %s" % GameConfig.SHAKE_LEVELS[_menu.config.screen_shake]
 	if _match_theme_btn:
 		_match_theme_btn.text = "◀ ARENA-THEME: %s ▶" % _menu.config.arena_theme_label().to_upper()
-	if _match_blackout_btn:
-		_match_blackout_btn.text = "BLACKOUT (TASCHENLAMPE): %s" % ("AN" if _menu.config.blackout_mode else "AUS")
+	if _match_mods_btn:
+		_match_mods_btn.text = "🎛 SPEZIALMODI (MODS): %s ▶" % _menu.config.mod_summary_label()
+	if _mods_mode_btn:
+		_mods_mode_btn.text = "◀ MODUS: %s ▶" % _menu.config.mod_mode_label()
+	if _mods_blackout_btn:
+		_mods_blackout_btn.text = "🌙 BLACKOUT (TASCHENLAMPE): %s" % ("AN" if _menu.config.blackout_mode else "AUS")
+	if _mods_hyper_btn:
+		_mods_hyper_btn.text = "⚡ HYPER (TEMPO & ZÜNDER): %s" % ("AN" if _menu.config.mod_hyper else "AUS")
+	if _mods_maxpower_btn:
+		_mods_maxpower_btn.text = "🔥 MAX-POWER (START-EXTRAS): %s" % ("AN" if _menu.config.mod_max_power else "AUS")
+	if _mods_ice_btn:
+		_mods_ice_btn.text = "❄️ EISZEIT (RUTSCHIG): %s" % ("AN" if _menu.config.mod_ice_age else "AUS")
 	if _pause_theme_btn:
 		_pause_theme_btn.text = "ARENA-THEME: %s" % _menu.config.arena_theme_label().to_upper()
 	_shell.set_summary("%d Mensch(en) + %d KI-Bot(s)   •   Punkte: %d   •   %d s" % [humans, bots, _menu.config.points_to_win, _menu.config.round_time_s])
@@ -1530,3 +1564,65 @@ func _update_fast_forward_state() -> void:
 		_set_fast_forward(false)
 	if _ff_btn:
 		_ff_btn.visible = can_ff
+
+
+func _build_mods_submenu() -> void:
+	if _shell == null:
+		return
+	_mods_box = VBoxContainer.new()
+	_mods_box.visible = false
+	_mods_box.add_theme_constant_override("separation", 10)
+	_shell.match_box.add_child(_mods_box)
+
+	var make_mod_btn := func() -> Button:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(400, 44)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_mods_box.add_child(b)
+		return b
+
+	_mods_mode_btn = make_mod_btn.call()
+	_mods_mode_btn.pressed.connect(func() -> void: _adjust_match_option(_mods_mode_btn, 1, true))
+	_mods_blackout_btn = make_mod_btn.call()
+	_mods_blackout_btn.pressed.connect(func() -> void: _adjust_match_option(_mods_blackout_btn, 1, true))
+	_mods_hyper_btn = make_mod_btn.call()
+	_mods_hyper_btn.pressed.connect(func() -> void: _adjust_match_option(_mods_hyper_btn, 1, true))
+	_mods_maxpower_btn = make_mod_btn.call()
+	_mods_maxpower_btn.pressed.connect(func() -> void: _adjust_match_option(_mods_maxpower_btn, 1, true))
+	_mods_ice_btn = make_mod_btn.call()
+	_mods_ice_btn.pressed.connect(func() -> void: _adjust_match_option(_mods_ice_btn, 1, true))
+	_mods_back_btn = make_mod_btn.call()
+	_mods_back_btn.text = "← ZURÜCK ZU MATCH"
+	_mods_back_btn.pressed.connect(func() -> void: _set_mods_submenu(false))
+
+
+func _set_mods_submenu(show_mods: bool) -> void:
+	if _shell == null or _mods_box == null:
+		return
+	for ctrl in _match_main_controls:
+		if is_instance_valid(ctrl):
+			ctrl.visible = not show_mods
+	if _help_lbl and show_mods:
+		_help_lbl.visible = false
+	_mods_box.visible = show_mods
+	var focus_list: Array[Control] = []
+	if show_mods:
+		focus_list = [_mods_mode_btn, _mods_blackout_btn, _mods_hyper_btn, _mods_maxpower_btn, _mods_ice_btn, _mods_back_btn]
+	else:
+		focus_list = _match_main_controls
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, focus_list)
+	if not focus_list.is_empty() and is_instance_valid(focus_list[0]):
+		focus_list[0].call_deferred("grab_focus")
+
+
+static func _format_active_mods(mods: Dictionary) -> String:
+	var tags: Array[String] = []
+	if bool(mods.get("blackout", false)):
+		tags.append("🌙 BLACKOUT")
+	if bool(mods.get("hyper", false)):
+		tags.append("⚡ HYPER")
+	if bool(mods.get("max_power", false)):
+		tags.append("🔥 MAX-POWER")
+	if bool(mods.get("ice_age", false)):
+		tags.append("❄️ EISZEIT")
+	return "  •  ".join(tags)
