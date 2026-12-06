@@ -210,7 +210,7 @@ func apply_round_mods(mods: Dictionary) -> void:
 		player.speed_bonus = 45 if hyper_mode else 0
 		if max_power_mode:
 			player.max_bombs = maxi(player.max_bombs, 4)
-			player.power = maxi(player.power, 5)
+			player.skateboards = maxi(player.skateboards, 2)
 			player.can_kick = true
 
 

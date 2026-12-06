@@ -96,6 +96,7 @@ var _mods_maxpower_btn: Button
 var _mods_ice_btn: Button
 var _mods_back_btn: Button
 var _match_main_controls: Array[Control] = []
+var _mods_submenu_open := false
 var _help_lbl: Label
 var _lb_lbl: Label
 var _ais: Dictionary = {}
@@ -1495,6 +1496,10 @@ func _refresh_couch_shell() -> void:
 		_mods_maxpower_btn.text = "🔥 MAX-POWER (START-EXTRAS): %s" % ("AN" if _menu.config.mod_max_power else "AUS")
 	if _mods_ice_btn:
 		_mods_ice_btn.text = "❄️ EISZEIT (RUTSCHIG): %s" % ("AN" if _menu.config.mod_ice_age else "AUS")
+	if _mods_submenu_open:
+		for ctrl in _match_main_controls:
+			if is_instance_valid(ctrl):
+				ctrl.visible = false
 	if _pause_theme_btn:
 		_pause_theme_btn.text = "ARENA-THEME: %s" % _menu.config.arena_theme_label().to_upper()
 	_shell.set_summary("%d Mensch(en) + %d KI-Bot(s)   •   Punkte: %d   •   %d s" % [humans, bots, _menu.config.points_to_win, _menu.config.round_time_s])
@@ -1599,9 +1604,12 @@ func _build_mods_submenu() -> void:
 func _set_mods_submenu(show_mods: bool) -> void:
 	if _shell == null or _mods_box == null:
 		return
+	_mods_submenu_open = show_mods
 	for ctrl in _match_main_controls:
 		if is_instance_valid(ctrl):
 			ctrl.visible = not show_mods
+	if not show_mods and _series_controls.has("refresh"):
+		(_series_controls["refresh"] as Callable).call()
 	if _help_lbl and show_mods:
 		_help_lbl.visible = false
 	_mods_box.visible = show_mods
