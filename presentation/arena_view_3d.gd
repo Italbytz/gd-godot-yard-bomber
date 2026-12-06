@@ -472,8 +472,8 @@ func _make_wall(cell: Vector2i) -> void:
 	_tint_meshes(wall, t["wall_tint"], t.get("wall_emission", Color.BLACK), 0.22 if t.has("wall_emission") else 0.0)
 	_static_root.add_child(wall)
 	var wall_slab := _make_slab_mesh()
-	wall_slab.position = wall.position + Vector3(0.0, -0.251, 0.0)
-	_static_root.add_child(wall_slab)
+	wall_slab.scale = Vector3(1.0 / 0.98, 1.0, 1.0 / 0.98)
+	wall.add_child(wall_slab)
 	_walls[cell] = wall
 
 
