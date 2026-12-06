@@ -106,6 +106,8 @@ var _menu_music: AudioStream
 var _game_music: AudioStream
 var _theme_music: Dictionary = {}
 var _hurry_music: AudioStream
+var _blackout_music: AudioStream
+var _round_blackout := false
 const THEME_MUSIC_PATHS := {
 	"classic": "res://assets/audio/music/music_classic.ogg",
 	"kingston_yard": "res://assets/audio/music/music_kingston_yard.ogg",
@@ -128,6 +130,7 @@ func _ready() -> void:
 		if ResourceLoader.exists(t_mpath):
 			_theme_music[tid] = _load_looping_stream(t_mpath)
 	_hurry_music = _load_looping_stream("res://assets/audio/music/music_hurry.ogg")
+	_blackout_music = _load_looping_stream("res://assets/audio/music/music_blackout.ogg")
 	_rng.randomize()
 	var had_settings := FileAccess.file_exists(SETTINGS_PATH)
 	_menu.config.load_from(SETTINGS_PATH, [] as Array[String])
@@ -274,6 +277,8 @@ func _load_looping_stream(path: String) -> AudioStream:
 
 
 func _game_music_for_theme(theme_id: String) -> AudioStream:
+	if _round_blackout and _blackout_music != null:
+		return _blackout_music
 	if _theme_music.has(theme_id) and _theme_music[theme_id] != null:
 		return _theme_music[theme_id]
 	return _game_music
@@ -448,8 +453,10 @@ func _try_load_map(map_name: String) -> bool:
 	_current_map = map_name
 	_connect_sounds()
 	view3d.bind(_world)
-	view3d.set_blackout(bool(active_mods["blackout"]))
+	_round_blackout = bool(active_mods["blackout"])
+	view3d.set_blackout(_round_blackout)
 	view3d.set_ice_age(bool(active_mods["ice_age"]))
+	_play_music(_game_music_for_theme(_menu.config.arena_theme), -10.0)
 	view3d.effects.shake_multiplier = _menu.config.shake_multiplier()
 	view3d.play_intro(INTRO_DURATION_S)
 	_intro = true
