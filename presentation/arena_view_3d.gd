@@ -1102,19 +1102,19 @@ func _apply_theme_to_environment() -> void:
 	var t := _theme_data()
 	if _blackout:
 		if _light != null:
-			_light.light_color = Color(0.55, 0.65, 0.90)
-			_light.light_energy = 0.04
+			_light.light_color = Color(0.58, 0.68, 0.92)
+			_light.light_energy = 0.08
 		if _env != null:
 			_env.background_mode = Environment.BG_COLOR
-			_env.background_color = Color(0.01, 0.012, 0.02)
+			_env.background_color = Color(0.015, 0.018, 0.03)
 			_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			_env.ambient_light_sky_contribution = 0.0
-			_env.ambient_light_color = Color(0.18, 0.22, 0.34)
-			_env.ambient_light_energy = 0.09
-			_env.glow_intensity = 0.25
-			_env.glow_bloom = 0.05
+			_env.ambient_light_color = Color(0.28, 0.34, 0.50)
+			_env.ambient_light_energy = 0.22
+			_env.glow_intensity = 0.35
+			_env.glow_bloom = 0.08
 			if _backdrop_mat != null:
-				_backdrop_mat.albedo_color = Color(0.02, 0.025, 0.04)
+				_backdrop_mat.albedo_color = Color(0.04, 0.05, 0.08)
 		return
 	if _light != null:
 		_light.light_color = t["light_color"]
@@ -1236,7 +1236,7 @@ func _arrow_material() -> StandardMaterial3D:
 	material.emission_enabled = true
 	material.emission_texture = tex
 	material.emission = _theme_data()["arrow_emission"]
-	material.emission_energy_multiplier = 0.15 if _blackout else 0.85
+	material.emission_energy_multiplier = 0.45 if _blackout else 0.85
 	_materials[key] = material
 	return material
 
@@ -1255,7 +1255,7 @@ func _trap_material() -> StandardMaterial3D:
 	material.emission_enabled = true
 	material.emission_texture = tex
 	material.emission = _theme_data()["trap_emission"]
-	material.emission_energy_multiplier = 0.15 if _blackout else 0.65
+	material.emission_energy_multiplier = 0.45 if _blackout else 0.65
 	_materials[key] = material
 	return material
 
