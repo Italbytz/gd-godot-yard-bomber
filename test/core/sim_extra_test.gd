@@ -38,7 +38,7 @@ func test_bucket_keeps_base_rates_with_all_extras_enabled() -> void:
 	assert_float(_share(counts, SimExtra.Type.BOMB)).is_equal_approx(0.125, 0.01)
 	assert_float(_share(counts, SimExtra.Type.SKATEBOARD)).is_equal_approx(0.125, 0.01)
 	var special_sum := 0.0
-	for t in [SimExtra.Type.KICK, SimExtra.Type.GLOVE, SimExtra.Type.PIERCE_BOMB, SimExtra.Type.LINE_BOMB, SimExtra.Type.FULL_FIRE, SimExtra.Type.SHIELD]:
+	for t in [SimExtra.Type.KICK, SimExtra.Type.GLOVE, SimExtra.Type.PIERCE_BOMB, SimExtra.Type.LINE_BOMB, SimExtra.Type.FULL_FIRE, SimExtra.Type.SHIELD, SimExtra.Type.REMOTE_CONTROL]:
 		special_sum += _share(counts, t)
 	assert_float(special_sum).is_equal_approx(0.125, 0.01)
 	var disease_sum := 0.0

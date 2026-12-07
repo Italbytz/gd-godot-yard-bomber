@@ -125,6 +125,7 @@ func _spawn_bomb_at(player: SimPlayer, cell: Vector2i) -> SimBomb:
 	bomb.portal_lock_cell = cell
 	bomb.power = 1 if player.disease == SimExtra.Type.WEAK_FLAME else player.power
 	bomb.pierce = player.can_pierce
+	bomb.remote = player.can_remote and player.disease != SimExtra.Type.SHORT_FUSE
 	bomb.timer_ms = maxi(1000, int(roundi(bomb_countdown_ms * 0.6))) if hyper_mode else bomb_countdown_ms
 	if player.disease == SimExtra.Type.SHORT_FUSE:
 		bomb.timer_ms = mini(bomb.timer_ms, SimConstants.SHORT_FUSE_MS)
@@ -134,8 +135,7 @@ func _spawn_bomb_at(player: SimPlayer, cell: Vector2i) -> SimBomb:
 	return bomb
 
 
-# Bomben-Taste: Mit Handschuh und stehend wird eine Bombe auf der eigenen Zelle geworfen;
-# mit Line-Bomb wird in Blickrichtung eine Bombenreihe gelegt; sonst wird normal eine Bombe gelegt.
+# Bomben-Taste (Taste 1): Mit Handschuh und stehend wird eine Bombe auf der eigenen Zelle geworfen; sonst wird normal eine Bombe gelegt.
 func action_bomb(player_id: int) -> SimBomb:
 	var player: SimPlayer = players.get(player_id)
 	if player == null or not player.alive or player.is_falling():
@@ -144,18 +144,36 @@ func action_bomb(player_id: int) -> SimBomb:
 	if under != null:
 		if player.can_glove and not player.moved:
 			throw_bomb(under, player.facing)
-			return null
-		if player.can_line_bomb:
-			return _place_bomb_line(player)
 		return null
 	return place_bomb(player_id)
+
+
+# Spezial-Taste (Taste 2): Wenn eigene Fernzünd-Bomben liegen -> zünden; sonst mit Line-Bomb eine Bombenreihe legen.
+func action_special(player_id: int) -> bool:
+	var player: SimPlayer = players.get(player_id)
+	if player == null or not player.alive or player.is_falling():
+		return false
+	var triggered := false
+	for bomb in bombs:
+		if bomb.owner_id == player_id and bomb.remote and not bomb.flying:
+			bomb.remote = false
+			bomb.timer_ms = 0
+			triggered = true
+	if triggered:
+		_detonate_due_bombs()
+		_resolve_pending_boxes()
+		_apply_explosion_damage()
+		return true
+	if player.can_line_bomb:
+		return _place_bomb_line(player) != null
+	return false
 
 
 func _place_bomb_line(player: SimPlayer) -> SimBomb:
 	if player.facing == Vector2i.ZERO:
 		return null
 	var first_bomb: SimBomb = null
-	var cursor := player.cell + player.facing
+	var cursor := player.cell if bomb_at(player.cell) == null else player.cell + player.facing
 	while player.can_place_bomb():
 		if is_other_player_in(cursor, player.id):
 			break
@@ -218,7 +236,7 @@ func tick(dt_ms: int) -> void:
 	_update_diseases(dt_ms)
 	_age_explosions(dt_ms)
 	for bomb in bombs:
-		if not bomb.flying:
+		if not bomb.flying and not bomb.remote:
 			bomb.timer_ms -= dt_ms
 	_detonate_due_bombs()
 	_resolve_pending_boxes()
@@ -419,6 +437,7 @@ func _cast_ray(explosion: SimExplosion, power: int, dir: Vector2i, pierce := fal
 func _chain_bomb_at(cell: Vector2i) -> void:
 	for other in bombs:
 		if not other.flying and other.cell == cell:
+			other.remote = false
 			other.timer_ms = mini(other.timer_ms, SimConstants.BOMB_CHAIN_DELAY_MS)
 
 
@@ -498,6 +517,9 @@ func _apply_extra(player: SimPlayer, type: int) -> void:
 		SimExtra.Type.SHIELD:
 			player.has_shield = true
 			player.extra_shield += 1
+		SimExtra.Type.REMOTE_CONTROL:
+			player.can_remote = true
+			player.extra_remote += 1
 		SimExtra.Type.OVERDRIVE, SimExtra.Type.REVERSE, SimExtra.Type.AUTOBOMB, SimExtra.Type.SLOW, SimExtra.Type.NO_BOMB, SimExtra.Type.SHORT_FUSE, SimExtra.Type.WEAK_FLAME:
 			_infect(player, type)
 
@@ -543,6 +565,7 @@ func _drop_collected_extras(player: SimPlayer) -> void:
 		[SimExtra.Type.SKATEBOARD, player.extra_skateboards], [SimExtra.Type.KICK, player.extra_kick],
 		[SimExtra.Type.GLOVE, player.extra_gloves], [SimExtra.Type.PIERCE_BOMB, player.extra_pierce],
 		[SimExtra.Type.LINE_BOMB, player.extra_line_bomb], [SimExtra.Type.SHIELD, player.extra_shield],
+		[SimExtra.Type.REMOTE_CONTROL, player.extra_remote],
 	]:
 		for i in pair[1]:
 			_spawn_extra_on_free_cell(pair[0])
@@ -554,6 +577,7 @@ func _drop_collected_extras(player: SimPlayer) -> void:
 	player.extra_pierce = 0
 	player.extra_line_bomb = 0
 	player.extra_shield = 0
+	player.extra_remote = 0
 
 
 func _spawn_extra_on_free_cell(type: int) -> void:

@@ -36,6 +36,14 @@ func update(world: SimWorld, dt_ms: int) -> void:
 	_think_timer_ms = THINK_MS
 	var dir := decide(world, player)
 	world.set_move_dir(player_id, -dir if player.disease == SimExtra.Type.REVERSE else dir)
+	if player.can_remote:
+		var has_remote := false
+		for b in world.bombs:
+			if b.owner_id == player_id and b.remote and not b.flying:
+				has_remote = true
+				break
+		if has_remote and not danger_cells(world).has(player.cell):
+			world.action_special(player_id)
 
 
 # Liefert die gewünschte Laufrichtung (ZERO = stehen). Kann dabei eine Bombe legen.

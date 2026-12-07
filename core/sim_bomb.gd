@@ -14,6 +14,7 @@ var cell: Vector2i:
 var power := 1
 var timer_ms := SimConstants.BOMB_COUNTDOWN_MS
 var pierce := false
+var remote := false
 # Rollrichtung nach einem Kick (kardinal oder ZERO).
 var move_dir := Vector2i.ZERO
 var move_remainder_milli := 0

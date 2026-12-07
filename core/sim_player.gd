@@ -29,6 +29,7 @@ var can_glove := false
 var can_pierce := false
 var can_line_bomb := false
 var has_shield := false
+var can_remote := false
 var shield_grace_ms := 0
 # Aufgesammelte Extras (ohne Startausrüstung); sie fallen beim Tod wieder aus.
 var extra_bombs := 0
@@ -39,6 +40,7 @@ var extra_gloves := 0
 var extra_pierce := 0
 var extra_line_bomb := 0
 var extra_shield := 0
+var extra_remote := 0
 # Aktive Krankheit (SimExtra.Type.OVERDRIVE/REVERSE/AUTOBOMB) oder NONE.
 var disease: int = SimExtra.Type.NONE
 var disease_ms := 0

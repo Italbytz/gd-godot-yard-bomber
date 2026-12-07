@@ -179,9 +179,21 @@ func test_new_powerups_pierce_line_full_fire_and_shield() -> void:
 	p3.max_bombs = 3
 	p3.facing = Vector2i.RIGHT
 	_give(w3, SimExtra.Type.LINE_BOMB)
-	w3.action_bomb(1)
-	w3.action_bomb(1)
+	_give(w3, SimExtra.Type.GLOVE)
+	w3.action_special(1)
 	assert_int(w3.bombs.size()).is_equal(3)
+
+	var w4 := _world()
+	var p4: SimPlayer = w4.players[1]
+	_give(w4, SimExtra.Type.REMOTE_CONTROL)
+	assert_bool(p4.can_remote).is_true()
+	var rb := w4.action_bomb(1)
+	assert_bool(rb.remote).is_true()
+	w4.tick(SimConstants.BOMB_COUNTDOWN_MS + 1000)
+	assert_int(w4.bombs.size()).is_equal(1)
+	p4.cell = Vector2i(8, 8)
+	assert_bool(w4.action_special(1)).is_true()
+	assert_int(w4.bombs.size()).is_equal(0)
 
 
 func test_new_diseases_slow_no_bomb_short_fuse_and_weak_flame() -> void:

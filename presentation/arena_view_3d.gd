@@ -31,6 +31,7 @@ const EXTRA_MODELS := {
 	SimExtra.Type.NO_BOMB: "res://assets/models/mini-dungeon/potion.glb",
 	SimExtra.Type.SHORT_FUSE: "res://assets/models/mini-dungeon/potion.glb",
 	SimExtra.Type.WEAK_FLAME: "res://assets/models/mini-dungeon/potion.glb",
+	SimExtra.Type.REMOTE_CONTROL: "res://assets/models/mini-dungeon/weapon-spear.glb",
 }
 const EXTRA_TEXTURES := {
 	SimExtra.Type.POWER: "res://assets/textures/drops/token_power.png",
@@ -49,6 +50,7 @@ const EXTRA_TEXTURES := {
 	SimExtra.Type.NO_BOMB: "res://assets/textures/drops/token_no_bomb.png",
 	SimExtra.Type.SHORT_FUSE: "res://assets/textures/drops/token_short_fuse.png",
 	SimExtra.Type.WEAK_FLAME: "res://assets/textures/drops/token_weak_flame.png",
+	SimExtra.Type.REMOTE_CONTROL: "res://assets/textures/drops/token_remote.png",
 }
 const EXTRA_COLORS := {
 	SimExtra.Type.POWER: Color("ff7043"), SimExtra.Type.BOMB: Color("90a4ae"),
@@ -59,6 +61,7 @@ const EXTRA_COLORS := {
 	SimExtra.Type.FULL_FIRE: Color("ffd54f"), SimExtra.Type.SHIELD: Color("29b6f6"),
 	SimExtra.Type.SLOW: Color("78909c"), SimExtra.Type.NO_BOMB: Color("ef5350"),
 	SimExtra.Type.SHORT_FUSE: Color("ffa726"), SimExtra.Type.WEAK_FLAME: Color("ba68c8"),
+	SimExtra.Type.REMOTE_CONTROL: Color("ff1744"),
 }
 const EXTRA_LETTERS := {
 	SimExtra.Type.POWER: "P", SimExtra.Type.BOMB: "B", SimExtra.Type.SKATEBOARD: "S",
@@ -68,6 +71,7 @@ const EXTRA_LETTERS := {
 	SimExtra.Type.FULL_FIRE: "F", SimExtra.Type.SHIELD: "V",
 	SimExtra.Type.SLOW: "T", SimExtra.Type.NO_BOMB: "N",
 	SimExtra.Type.SHORT_FUSE: "Z", SimExtra.Type.WEAK_FLAME: "W",
+	SimExtra.Type.REMOTE_CONTROL: "D",
 }
 const EXTRA_I18N_KEYS := {
 	SimExtra.Type.POWER: "PICKUP_POWER",
@@ -88,6 +92,7 @@ const EXTRA_FALLBACK_LABELS := {
 	SimExtra.Type.NO_BOMB: "LADEHEMMUNG!",
 	SimExtra.Type.SHORT_FUSE: "KURZE LUNTE!",
 	SimExtra.Type.WEAK_FLAME: "MINIFLAMME!",
+	SimExtra.Type.REMOTE_CONTROL: "FERNZÜNDER!",
 }
 
 const DISEASES: Array[int] = [

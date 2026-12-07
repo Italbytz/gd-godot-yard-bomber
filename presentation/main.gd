@@ -624,8 +624,15 @@ func _input(event: InputEvent) -> void:
 		match code:
 			KEY_SPACE:
 				_bomb_for_controller(GameConfig.Controller.KEYBOARD_1)
+			KEY_E:
+				_special_for_controller(GameConfig.Controller.KEYBOARD_1)
 			KEY_ENTER, KEY_KP_ENTER:
 				_bomb_for_controller(GameConfig.Controller.KEYBOARD_2)
+			KEY_SHIFT:
+				if key.location == KEY_LOCATION_RIGHT:
+					_special_for_controller(GameConfig.Controller.KEYBOARD_2)
+			KEY_KP_0:
+				_special_for_controller(GameConfig.Controller.KEYBOARD_2)
 			KEY_O:
 				if _touch_overlay:
 					var active = _touch_overlay.toggle_touch_overlay()
@@ -653,8 +660,10 @@ func _input(event: InputEvent) -> void:
 				_debug_spawn_extras()
 	elif event is InputEventJoypadButton:
 		var button := event as InputEventJoypadButton
-		if button.button_index == JOY_BUTTON_A or button.button_index == JOY_BUTTON_B:
+		if button.button_index == JOY_BUTTON_A:
 			_bomb_for_controller(GameConfig.Controller.PAD_1 + button.device)
+		elif button.button_index == JOY_BUTTON_B:
+			_special_for_controller(GameConfig.Controller.PAD_1 + button.device)
 
 
 func _handle_scoreboard_input(event: InputEvent) -> void:
@@ -763,6 +772,12 @@ func _bomb_for_controller(controller: int) -> void:
 	var slot := _menu.config.slots.find(controller)
 	if slot >= 0:
 		_world.action_bomb(slot + 1)
+
+
+func _special_for_controller(controller: int) -> void:
+	var slot := _menu.config.slots.find(controller)
+	if slot >= 0:
+		_world.action_special(slot + 1)
 
 
 func _vector_to_dir4(v: Vector2) -> Vector2i:
@@ -970,6 +985,8 @@ func _sync_hud_player_statuses() -> void:
 			txt += "  🧨"
 		if p.has_shield:
 			txt += "  🛡️"
+		if p.can_remote:
+			txt += "  📡"
 		var col := Color(0.84, 0.90, 0.98, 0.92)
 		match p.disease:
 			SimExtra.Type.OVERDRIVE:
@@ -1727,6 +1744,7 @@ const EXTRA_TOGGLE_ITEMS := [
 	[SimExtra.Type.LINE_BOMB, "🧨 BOMBENREIHE"],
 	[SimExtra.Type.FULL_FIRE, "👑 MAX FLAMME"],
 	[SimExtra.Type.SHIELD, "🛡️ SCHUTZSCHILD"],
+	[SimExtra.Type.REMOTE_CONTROL, "📡 FERNZÜNDER"],
 	[SimExtra.Type.OVERDRIVE, "☣️⚡ RASEN"],
 	[SimExtra.Type.REVERSE, "☣️🔀 VERKEHRT"],
 	[SimExtra.Type.AUTOBOMB, "☣️💣 DAUERBOMBE"],

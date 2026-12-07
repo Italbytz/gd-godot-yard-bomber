@@ -47,9 +47,9 @@ MENU_NAV_HINT,"↑↓ wählen, ←→ ändern, Enter / Leertaste / Gamepad A bes
 MENU_NAV_HINT_EDIT,"Pfad eingeben, Enter bestätigt, Esc bricht ab","Type path, Enter confirms, Esc cancels"
 MENU_SETTINGS_HINT,"↑↓ wählen, ←→ ändern, Enter: Pfad bearbeiten, Esc / B: zurück","↑↓ select, ←→ change, Enter: edit path, Esc / B: back"
 MENU_HELP_TITLE,Steuerung & Hilfe,Controls & Help
-MENU_HELP_P1,"[color=#ffdd44][b]Spieler 1 (Tastatur):[/b][/color]   [b]W, A, S, D[/b] = Laufen  |  [b]Leertaste[/b] = Bombe legen","[color=#ffdd44][b]Player 1 (Keyboard):[/b][/color]   [b]W, A, S, D[/b] = Move  |  [b]Space[/b] = Drop bomb"
-MENU_HELP_P2,[color=#44ddff][b]Spieler 2 (Tastatur):[/b][/color]   [b]Pfeiltasten[/b] = Laufen  |  [b]Enter[/b] = Bombe legen,[color=#44ddff][b]Player 2 (Keyboard):[/b][/color]   [b]Arrow Keys[/b] = Move  |  [b]Enter[/b] = Drop bomb
-MENU_HELP_PAD,[color=#66ff66][b]Gamepad (1–8):[/b][/color]         [b]D-Pad / Stick[/b] = Laufen  |  [b]A-Taste[/b] = Bombe legen,[color=#66ff66][b]Gamepad (1–8):[/b][/color]         [b]D-Pad / Stick[/b] = Move  |  [b]A Button[/b] = Drop bomb
+MENU_HELP_P1,"[color=#ffdd44][b]Spieler 1 (Tastatur):[/b][/color]   [b]W, A, S, D[/b] = Laufen  |  [b]Leertaste[/b] = Bombe / Werfen  |  [b]E[/b] = Spezial","[color=#ffdd44][b]Player 1 (Keyboard):[/b][/color]   [b]W, A, S, D[/b] = Move  |  [b]Space[/b] = Bomb / Throw  |  [b]E[/b] = Special"
+MENU_HELP_P2,"[color=#44ddff][b]Spieler 2 (Tastatur):[/b][/color]   [b]Pfeiltasten[/b] = Laufen  |  [b]Enter[/b] = Bombe / Werfen  |  [b]Rechts-Shift[/b] = Spezial","[color=#44ddff][b]Player 2 (Keyboard):[/b][/color]   [b]Arrow Keys[/b] = Move  |  [b]Enter[/b] = Bomb / Throw  |  [b]Right Shift[/b] = Special"
+MENU_HELP_PAD,"[color=#66ff66][b]Gamepad (1–8):[/b][/color]         [b]D-Pad / Stick[/b] = Laufen  |  [b]A[/b] = Bombe / Werfen  |  [b]B[/b] = Spezial","[color=#66ff66][b]Gamepad (1–8):[/b][/color]         [b]D-Pad / Stick[/b] = Move  |  [b]A[/b] = Bomb / Throw  |  [b]B[/b] = Special"
 MENU_HELP_SHORTCUTS,[color=#ffaaee][b]Kurzbefehle im Spiel:[/b][/color],[color=#ffaaee][b]In-Game Shortcuts:[/b][/color]
 MENU_HELP_ESC,  [b]Esc[/b]        Menü aufrufen / Weiterspielen (bzw. Beenden),  [b]Esc[/b]        Open menu / Resume (or Quit)
 MENU_HELP_M,  [b]M[/b]          Musik stummschalten / aktivieren,  [b]M[/b]          Toggle music
