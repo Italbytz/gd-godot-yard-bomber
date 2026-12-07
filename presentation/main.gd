@@ -936,6 +936,18 @@ func _update_countdown() -> void:
 		_sync_hud_player_statuses()
 
 
+func _mini_meter(cur: int, start_val: int, max_val: int) -> String:
+	const WIDTH := 4
+	var span := maxi(1, max_val - start_val)
+	var progress := clampi(cur - start_val, 0, span)
+	var filled := 0
+	if progress >= span:
+		filled = WIDTH
+	elif progress > 0:
+		filled = clampi(roundi(float(progress) / float(span) * float(WIDTH)), 1, WIDTH - 1)
+	return "▮".repeat(filled) + "▯".repeat(WIDTH - filled)
+
+
 func _sync_hud_player_statuses() -> void:
 	if _hud_bar == null or _world == null:
 		return
@@ -945,10 +957,10 @@ func _sync_hud_player_statuses() -> void:
 		if p == null or not p.alive:
 			_hud_bar.set_status(hi, "💀 AUS", Color(0.62, 0.66, 0.74, 0.70))
 			continue
-		var txt := "💣%d/%d  🔥%d/%d  ⚡%d/%d" % [
-			mini(p.max_bombs, SimConstants.MAX_BOMBS), SimConstants.MAX_BOMBS,
-			mini(p.power, SimConstants.MAX_POWER), SimConstants.MAX_POWER,
-			mini(p.skateboards, SimConstants.MAX_SKATEBOARDS), SimConstants.MAX_SKATEBOARDS,
+		var txt := "💣%s  🔥%s  ⚡%s" % [
+			_mini_meter(p.max_bombs, SimConstants.START_BOMBS, SimConstants.MAX_BOMBS),
+			_mini_meter(p.power, SimConstants.START_POWER, SimConstants.MAX_POWER),
+			_mini_meter(p.skateboards, 0, SimConstants.MAX_SKATEBOARDS),
 		]
 		if p.can_kick:
 			txt += "  🥾"
