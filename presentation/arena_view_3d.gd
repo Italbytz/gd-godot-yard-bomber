@@ -600,13 +600,7 @@ func _make_tile_root(cell: Vector2i, tile: int) -> void:
 			arrow_plane.rotation.y = -PI * 0.5
 			root.add_child(arrow_plane)
 		SimTile.Type.MUD:
-			var mud_mat := StandardMaterial3D.new()
-			mud_mat.albedo_color = Color("4e342e")
-			mud_mat.roughness = 0.25
-			mud_mat.metallic = 0.08
-			var mud_plane := _add_plane(mud_mat, Vector3(0, 0.025, 0))
-			mud_plane.scale = Vector3(0.94, 1.0, 0.94)
-			root.add_child(mud_plane)
+			root.add_child(_add_plane(_mud_material(), Vector3(0, 0.025, 0)))
 		SimTile.Type.PORTAL_A, SimTile.Type.PORTAL_B:
 			var pcol := Color("00e5ff") if tile == SimTile.Type.PORTAL_A else Color("e040fb")
 			var ring := MeshInstance3D.new()
@@ -1129,6 +1123,23 @@ func _ice_material() -> StandardMaterial3D:
 	material.uv1_triplanar = true
 	material.uv1_world_triplanar = true
 	material.uv1_scale = Vector3(0.5, 0.5, 0.5)
+	_materials[key] = material
+	return material
+
+
+func _mud_material() -> StandardMaterial3D:
+	var key := "mud_%s" % _theme_id
+	if _materials.has(key):
+		return _materials[key]
+	var material := StandardMaterial3D.new()
+	var tex := load("res://assets/textures/tiles/tile_mud.png") as Texture2D
+	if tex != null:
+		material.albedo_texture = tex
+		material.albedo_color = Color(1.0, 1.0, 1.0, 0.96)
+	else:
+		material.albedo_color = Color("4e342e")
+	material.roughness = 0.22
+	material.metallic = 0.08
 	_materials[key] = material
 	return material
 

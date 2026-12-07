@@ -776,27 +776,15 @@ func _vector_to_dir4(v: Vector2) -> Vector2i:
 func _apply_human_input() -> void:
 	var config := _menu.config
 	var touch_slot := _get_touch_player_slot()
-	var mp_input = get_node_or_null("/root/MultiplayerInput")
 	for slot in GameConfig.SLOT_COUNT:
 		var direction := Vector2i.ZERO
 		match config.slots[slot]:
 			GameConfig.Controller.KEYBOARD_1:
-				if mp_input:
-					var v = mp_input.get_move_vector(slot)
-					if v != Vector2.ZERO:
-						direction = _vector_to_dir4(v)
-				if direction == Vector2i.ZERO:
-					direction = _axis(KEY_A, KEY_D, KEY_W, KEY_S)
+				direction = _axis(KEY_A, KEY_D, KEY_W, KEY_S)
 			GameConfig.Controller.KEYBOARD_2:
 				direction = _axis(KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN)
 			GameConfig.Controller.PAD_1, GameConfig.Controller.PAD_2, GameConfig.Controller.PAD_3, GameConfig.Controller.PAD_4, GameConfig.Controller.PAD_5, GameConfig.Controller.PAD_6, GameConfig.Controller.PAD_7, GameConfig.Controller.PAD_8:
-				var dev := config.pad_device(slot)
-				if mp_input and slot < mp_input.slots.size() and mp_input.slots[slot].device_type == PlayerInputSlot.DeviceType.JOYPAD:
-					var v = mp_input.get_move_vector(slot)
-					if v != Vector2.ZERO:
-						direction = _vector_to_dir4(v)
-				if direction == Vector2i.ZERO:
-					direction = _pad_axis(dev)
+				direction = _pad_axis(config.pad_device(slot))
 			_:
 				continue
 		if slot == touch_slot and _touch_overlay and _touch_overlay.current_direction != Vector2i.ZERO:
@@ -1365,7 +1353,19 @@ func _cycle_clan_ctrl(idx: int) -> void:
 	]
 	var cur: int = _menu.config.slots[idx]
 	var pos := order.find(cur)
-	_menu.config.slots[idx] = order[(pos + 1) % order.size()]
+	for step in range(1, order.size() + 1):
+		var cand: int = order[(pos + step) % order.size()]
+		if cand in [GameConfig.Controller.AI, GameConfig.Controller.OFF]:
+			_menu.config.slots[idx] = cand
+			break
+		var taken := false
+		for other in GameConfig.SLOT_COUNT:
+			if other != idx and _menu.config.slots[other] == cand:
+				taken = true
+				break
+		if not taken:
+			_menu.config.slots[idx] = cand
+			break
 	_menu.config.save_to(SETTINGS_PATH)
 	_refresh_couch_shell()
 
