@@ -41,6 +41,14 @@ const EXTRA_TEXTURES := {
 	SimExtra.Type.OVERDRIVE: "res://assets/textures/drops/token_overdrive.png",
 	SimExtra.Type.REVERSE: "res://assets/textures/drops/token_reverse.png",
 	SimExtra.Type.AUTOBOMB: "res://assets/textures/drops/token_autobomb.png",
+	SimExtra.Type.PIERCE_BOMB: "res://assets/textures/drops/token_pierce.png",
+	SimExtra.Type.LINE_BOMB: "res://assets/textures/drops/token_line_bomb.png",
+	SimExtra.Type.FULL_FIRE: "res://assets/textures/drops/token_full_fire.png",
+	SimExtra.Type.SHIELD: "res://assets/textures/drops/token_shield.png",
+	SimExtra.Type.SLOW: "res://assets/textures/drops/token_slow.png",
+	SimExtra.Type.NO_BOMB: "res://assets/textures/drops/token_no_bomb.png",
+	SimExtra.Type.SHORT_FUSE: "res://assets/textures/drops/token_short_fuse.png",
+	SimExtra.Type.WEAK_FLAME: "res://assets/textures/drops/token_weak_flame.png",
 }
 const EXTRA_COLORS := {
 	SimExtra.Type.POWER: Color("ff7043"), SimExtra.Type.BOMB: Color("90a4ae"),
