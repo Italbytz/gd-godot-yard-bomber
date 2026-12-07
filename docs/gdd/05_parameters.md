@@ -133,3 +133,38 @@ Entscheidet, ob ein Bot an seiner aktuellen Position eine Bombe legen sollte:
 | `DRATING_EXTRA` | `-90` | Strenge Strafe, wenn liegende Extras vaporisiert würden. |
 | `DRATING_BOMB` | `-100` | Strafe bei unkontrollierbaren Kettenreaktionen. |
 | `DRATING_FRIEND` | `-200` | Höchste Strafe im Team-Modus bei Gefährdung eines Verbündeten. |
+
+---
+
+## 8. Ideenspeicher: Erweiterungen aus der klassischen Bomberman-Serie
+
+Die folgenden Mechaniken aus *Super Bomberman 1–5*, *Saturn Bomberman* und *Atomic Bomberman* sind noch **nicht** implementiert, bieten sich aber als künftige Erweiterungen für Yard Bomber an (sofern sie sauber in den 2D-Simulationskern und `SimAI` integriert werden):
+
+### 8.1 Power-Ups (Extras)
+- **Full Fire (Goldene Flamme):** Setzt die Flammenreichweite sofort auf `MAX_POWER` (`12`).
+- **Line Bomb (Bombenreihe):** Legt alle aktuell verfügbaren Bomben in Blickrichtung direkt hintereinander aus.
+- **Pierce / Spike Bomb (Durchschlagbombe):** Explosionsstrahlen schlagen durch zerstörbare Kisten (`BOX`) hindurch, statt an der ersten Kiste zu stoppen.
+- **Remote Control / Detonator (Fernzünder):** Bomben zünden erst auf Knopfdruck *(erfordert zweite Aktionstaste/Belegung)*.
+- **Boxing Glove (Boxhandschuh):** Schlägt eine vor dem Spieler liegende Bombe über mehrere Felder (inkl. Überspringen von Hindernissen) weg.
+- **Pass-Through (Wall-Pass / Bomb-Pass):** Ermöglicht das Durchlaufen von Kisten oder gelegten Bomben *(erfordert Anpassung der `SimAI`-Wegfindung)*.
+- **Shield / Vest (Schutzweste):** Schützt einmalig vor einer Explosion.
+
+### 8.2 Diseases (Totenkopf-Handicaps)
+Passen direkt in `_update_diseases()`, Ansteckung und die HUD-Statuszeile:
+- **Slow / Turtle (Schnecke):** Stark reduziertes Bewegungstempo (Gegenstück zu `OVERDRIVE`).
+- **No-Bomb (Ladehemmung):** Verhindert vorübergehend das Legen neuer Bomben.
+- **Short / Long Fuse (Zündschnur-Chaos):** Bomben detonieren extrem schnell (z. B. `700 ms`) oder stark verzögert (`5000 ms`).
+- **Weak Flame (Mini-Flamme):** Reduziert die Flammenreichweite vorübergehend auf `1`.
+- **Swap (Platztausch):** Tauscht beim Einsammeln sofort die Position zweier zufälliger lebender Spieler (Soforteffekt).
+
+### 8.3 Spezialfelder (Map-Tiles)
+- **Teleporter-Paare (`PORTAL_A` / `PORTAL_B`):** Teleportieren Spieler sowie rutschende/gekickte Bomben zwischen verknüpften Feldern.
+- **Sprungfeder (`SPRING`):** Katapultiert Spieler oder Bomben 2–3 Felder in Blickrichtung über Wände und Löcher.
+- **Förderband (`CONVEYOR_*`):** Schiebt wie `ARROW_*`, wirkt aber kontinuierlich auf **Spieler und Bomben**.
+- **Schalter & Tore (`SWITCH` / `GATE`):** Ein Bodenschalter öffnet/schließt zeitweise Barrieren oder dreht Pfeilfelder um.
+- **Sumpf / Schlamm (`MUD`):** Verlangsamt Spieler auf diesem Feld (Gegenstück zu `ICE`).
+
+### 8.4 Priorisierte Empfehlung (Aufwand vs. Spielwert)
+1. **Quick Wins (Diseases):** `SLOW`, `NO_BOMB`, `SHORT_FUSE` (nahtlos im bestehenden Disease- & HUD-System).
+2. **Taktik-Upgrades (Power-Ups):** `PIERCE_BOMB` und `LINE_BOMB` (keine neue Tastenbelegung nötig).
+3. **Arena-Abwechslung (Tiles):** `CONVEYOR_*` / `MUD` sowie `PORTAL` für neue `.map`-Arenen.
