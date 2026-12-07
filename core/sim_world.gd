@@ -205,6 +205,8 @@ func tick(dt_ms: int) -> void:
 	for player: SimPlayer in players.values():
 		if player.shield_grace_ms > 0:
 			player.shield_grace_ms = maxi(0, player.shield_grace_ms - dt_ms)
+		if player.portal_cooldown_ms > 0:
+			player.portal_cooldown_ms = maxi(0, player.portal_cooldown_ms - dt_ms)
 	_update_sudden_death(dt_ms)
 	_move_players(dt_ms)
 	_slide_on_ice(dt_ms)
@@ -273,6 +275,14 @@ func _slide_on_ice(dt_ms: int) -> void:
 			player.ice_remainder_milli = 0
 
 
+func _has_passable_neighbor(cell: Vector2i) -> bool:
+	for dir in DIRECTIONS:
+		var nb := cell + dir
+		if not board.is_blocking(nb) and not SimTile.is_hole(board.get_tile(nb)):
+			return true
+	return false
+
+
 func _update_portals() -> void:
 	for id in players:
 		var player: SimPlayer = players[id]
@@ -281,11 +291,14 @@ func _update_portals() -> void:
 		var c := player.cell
 		if c != player.portal_lock_cell and not SimTile.is_portal(board.get_tile(c)):
 			player.portal_lock_cell = Vector2i(-99, -99)
+		elif c == player.portal_lock_cell and player.portal_cooldown_ms <= 0 and player.move_dir != Vector2i.ZERO and not _has_passable_neighbor(c):
+			player.portal_lock_cell = Vector2i(-99, -99)
 		if SimTile.is_portal(board.get_tile(c)) and c != player.portal_lock_cell:
 			var partner := board.find_portal_partner(c)
 			if partner != Vector2i(-1, -1) and not board.is_blocking(partner) and not SimTile.is_hole(board.get_tile(partner)):
 				player.cell = partner
 				player.portal_lock_cell = partner
+				player.portal_cooldown_ms = 350
 				player.move_remainder_milli = 0
 				player.ice_remainder_milli = 0
 				player_teleported.emit(player.id, c, partner)

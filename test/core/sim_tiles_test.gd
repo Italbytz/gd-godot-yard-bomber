@@ -211,3 +211,20 @@ func test_portal_teleports_player_and_rolling_bomb() -> void:
 	assert_int(bomb.cell.x).is_greater_equal(10)
 	assert_int(bomb.cell.y).is_equal(6)
 
+
+func test_boxed_in_portal_allows_warping_back() -> void:
+	var world := _world()
+	world.board.set_tile(Vector2i(3, 2), SimTile.Type.PORTAL_A)
+	world.board.set_tile(Vector2i(10, 6), SimTile.Type.PORTAL_A)
+	for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		world.board.set_tile(Vector2i(10, 6) + d, SimTile.Type.BOX)
+	var player := world.add_player(1, Vector2i(2, 2))
+	world.set_move_dir(1, Vector2i.RIGHT)
+	_run(world, 450)
+	assert_int(player.cell.x).is_equal(10)
+	assert_int(player.cell.y).is_equal(6)
+	# Nach Ablauf des Cooldowns bei gedrückter Richtung zurückteleportieren:
+	_run(world, 400)
+	assert_int(player.cell.x).is_less_equal(5)
+	assert_int(player.cell.y).is_equal(2)
+

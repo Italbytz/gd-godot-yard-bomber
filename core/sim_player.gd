@@ -48,6 +48,7 @@ var move_dir := Vector2i.ZERO
 var move_remainder_milli := 0
 var speed_bonus := 0
 var portal_lock_cell := Vector2i(-99, -99)
+var portal_cooldown_ms := 0
 
 
 func speed() -> int:
