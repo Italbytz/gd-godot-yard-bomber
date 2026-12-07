@@ -77,7 +77,7 @@ func decide(world: SimWorld, player: SimPlayer) -> Vector2i:
 
 
 func _center_dir(world: SimWorld, player: SimPlayer, here: Vector2i) -> Vector2i:
-	if world.board.get_tile(here) == SimTile.Type.ICE:
+	if world.board.get_tile(here) == SimTile.Type.ICE or world.ice_age_mode:
 		return Vector2i.ZERO
 	var delta := here * int(SimConstants.CELL_SIZE) - player.pos
 	if abs(delta.x) > CENTER_TOLERANCE and abs(delta.x) >= abs(delta.y):
@@ -190,9 +190,25 @@ func _search(world: SimWorld, player: SimPlayer, start: Vector2i, is_goal: Calla
 				continue
 			var dest := next
 			if world.board.get_tile(next) == SimTile.Type.ICE:
-				dest = slide_destination(world, next, dir)
-				if not world.board.in_bounds(dest) or SimTile.is_hole(world.board.get_tile(dest)) or world.board.get_tile(dest) == SimTile.Type.TRAP:
-					continue
+				var curr := next
+				var slide_steps := 0
+				while world.board.in_bounds(curr):
+					var ct := world.board.get_tile(curr)
+					if SimTile.is_hole(ct) or ct == SimTile.Type.TRAP:
+						break
+					slide_steps += 1
+					var cand_steps: int = distance[cell] + slide_steps
+					if not first.has(curr) and not (danger.has(curr) and (strict or (cand_steps + 1) * cell_ms / 2 + SAFETY_MS >= danger[curr])):
+						first[curr] = dir if cell == start else first[cell]
+						distance[curr] = cand_steps
+						queue.append(curr)
+					if ct != SimTile.Type.ICE:
+						break
+					var ahead := curr + dir
+					if not world.board.in_bounds(ahead) or world.board.is_blocking(ahead) or world.bomb_at(ahead) != null:
+						break
+					curr = ahead
+				continue
 			if first.has(dest):
 				continue
 			var steps: int = distance[cell] + 1

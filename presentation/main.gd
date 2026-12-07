@@ -488,6 +488,7 @@ func _try_load_map(map_name: String) -> bool:
 		for hi in range(_hud_player_ids.size()):
 			var pid := _hud_player_ids[hi]
 			_hud_bar.set_score(hi, int(_match.points.get(pid, 0)))
+		_sync_hud_player_statuses()
 		_hud_bar.set_timer(_world.round_time_ms / 1000.0)
 		_hud_bar.visible = true
 	if _countdown_overlay:
@@ -932,6 +933,38 @@ func _update_countdown() -> void:
 			_hud_bar.set_center_text("SUDDEN")
 		else:
 			_hud_bar.set_timer(_world.round_time_ms / 1000.0)
+		_sync_hud_player_statuses()
+
+
+func _sync_hud_player_statuses() -> void:
+	if _hud_bar == null or _world == null:
+		return
+	for hi in range(_hud_player_ids.size()):
+		var pid := _hud_player_ids[hi]
+		var p: SimPlayer = _world.players.get(pid)
+		if p == null or not p.alive:
+			_hud_bar.set_status(hi, "💀 AUS", Color(0.62, 0.66, 0.74, 0.70))
+			continue
+		var txt := "💣%d/%d  🔥%d/%d  ⚡%d/%d" % [
+			mini(p.max_bombs, SimConstants.MAX_BOMBS), SimConstants.MAX_BOMBS,
+			mini(p.power, SimConstants.MAX_POWER), SimConstants.MAX_POWER,
+			mini(p.skateboards, SimConstants.MAX_SKATEBOARDS), SimConstants.MAX_SKATEBOARDS,
+		]
+		if p.can_kick:
+			txt += "  🥾"
+		if p.can_glove:
+			txt += "  🧤"
+		var col := Color(0.84, 0.90, 0.98, 0.92)
+		if p.disease == SimExtra.Type.OVERDRIVE:
+			txt += "  ☣️RASEN"
+			col = Color(1.0, 0.45, 0.38, 0.98)
+		elif p.disease == SimExtra.Type.REVERSE:
+			txt += "  ☣️VERKEHRT"
+			col = Color(1.0, 0.45, 0.38, 0.98)
+		elif p.disease == SimExtra.Type.AUTOBOMB:
+			txt += "  ☣️DAUERBOMBE"
+			col = Color(1.0, 0.45, 0.38, 0.98)
+		_hud_bar.set_status(hi, txt, col)
 
 
 func _check_round_end() -> void:
