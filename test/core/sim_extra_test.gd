@@ -19,7 +19,9 @@ func _share(counts: Dictionary, type: int) -> float:
 
 
 func test_drop_distribution_matches_original() -> void:
-	var counts := _histogram()
+	var cfg := GameConfig.new()
+	cfg.apply_extra_preset(GameConfig.ExtraPreset.CLASSIC)
+	var counts := _histogram(cfg.disabled_extras_list())
 	assert_float(_share(counts, SimExtra.Type.POWER)).is_equal_approx(0.125, 0.01)
 	assert_float(_share(counts, SimExtra.Type.BOMB)).is_equal_approx(0.125, 0.01)
 	assert_float(_share(counts, SimExtra.Type.SKATEBOARD)).is_equal_approx(0.125, 0.01)
@@ -28,6 +30,21 @@ func test_drop_distribution_matches_original() -> void:
 	for disease in [SimExtra.Type.OVERDRIVE, SimExtra.Type.REVERSE, SimExtra.Type.AUTOBOMB]:
 		assert_float(_share(counts, disease)).is_equal_approx(1.0 / 128.0, 0.003)
 	assert_float(1.0 - _share(counts, SimExtra.Type.NONE)).is_equal_approx(0.523, 0.01)
+
+
+func test_bucket_keeps_base_rates_with_all_extras_enabled() -> void:
+	var counts := _histogram([])
+	assert_float(_share(counts, SimExtra.Type.POWER)).is_equal_approx(0.125, 0.01)
+	assert_float(_share(counts, SimExtra.Type.BOMB)).is_equal_approx(0.125, 0.01)
+	assert_float(_share(counts, SimExtra.Type.SKATEBOARD)).is_equal_approx(0.125, 0.01)
+	var special_sum := 0.0
+	for t in [SimExtra.Type.KICK, SimExtra.Type.GLOVE, SimExtra.Type.PIERCE_BOMB, SimExtra.Type.LINE_BOMB, SimExtra.Type.FULL_FIRE, SimExtra.Type.SHIELD]:
+		special_sum += _share(counts, t)
+	assert_float(special_sum).is_equal_approx(0.125, 0.01)
+	var disease_sum := 0.0
+	for d in SimExtra.ALL_DISEASES:
+		disease_sum += _share(counts, d)
+	assert_float(disease_sum).is_equal_approx(3.0 / 128.0, 0.005)
 
 
 func test_disabled_type_never_drops() -> void:

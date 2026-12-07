@@ -106,24 +106,34 @@ func bomb_at(cell: Vector2i) -> SimBomb:
 
 func place_bomb(player_id: int) -> SimBomb:
 	var player: SimPlayer = players.get(player_id)
+	if player == null:
+		return null
+	return _spawn_bomb_at(player, player.cell)
+
+
+func _spawn_bomb_at(player: SimPlayer, cell: Vector2i) -> SimBomb:
 	if player == null or not player.can_place_bomb() or player.is_falling():
 		return null
-	if board.is_blocking(player.cell) or SimTile.is_hole(board.get_tile(player.cell)) or bomb_at(player.cell) != null:
+	if not board.in_bounds(cell) or board.is_blocking(cell) or SimTile.is_hole(board.get_tile(cell)) or bomb_at(cell) != null:
 		return null
 	var bomb := SimBomb.new()
 	bomb.id = _next_bomb_id
 	_next_bomb_id += 1
-	bomb.owner_id = player_id
-	bomb.cell = player.cell
-	bomb.power = player.power
+	bomb.owner_id = player.id
+	bomb.cell = cell
+	bomb.power = 1 if player.disease == SimExtra.Type.WEAK_FLAME else player.power
+	bomb.pierce = player.can_pierce
 	bomb.timer_ms = maxi(1000, int(roundi(bomb_countdown_ms * 0.6))) if hyper_mode else bomb_countdown_ms
+	if player.disease == SimExtra.Type.SHORT_FUSE:
+		bomb.timer_ms = mini(bomb.timer_ms, SimConstants.SHORT_FUSE_MS)
 	bombs.append(bomb)
 	player.active_bombs += 1
 	bomb_placed.emit(bomb)
 	return bomb
 
 
-# Bomben-Taste: Mit Handschuh und stehend wird eine Bombe auf der eigenen Zelle geworfen, sonst eine gelegt.
+# Bomben-Taste: Mit Handschuh und stehend wird eine Bombe auf der eigenen Zelle geworfen;
+# mit Line-Bomb wird in Blickrichtung eine Bombenreihe gelegt; sonst wird normal eine Bombe gelegt.
 func action_bomb(player_id: int) -> SimBomb:
 	var player: SimPlayer = players.get(player_id)
 	if player == null or not player.alive or player.is_falling():
@@ -132,8 +142,28 @@ func action_bomb(player_id: int) -> SimBomb:
 	if under != null:
 		if player.can_glove and not player.moved:
 			throw_bomb(under, player.facing)
+			return null
+		if player.can_line_bomb:
+			return _place_bomb_line(player)
 		return null
 	return place_bomb(player_id)
+
+
+func _place_bomb_line(player: SimPlayer) -> SimBomb:
+	if player.facing == Vector2i.ZERO:
+		return null
+	var first_bomb: SimBomb = null
+	var cursor := player.cell + player.facing
+	while player.can_place_bomb():
+		if is_other_player_in(cursor, player.id):
+			break
+		var placed := _spawn_bomb_at(player, cursor)
+		if placed == null:
+			break
+		if first_bomb == null:
+			first_bomb = placed
+		cursor += player.facing
+	return first_bomb
 
 
 func kick_bomb(bomb: SimBomb, dir: Vector2i) -> void:
@@ -170,6 +200,9 @@ func _free_fields(origin: Vector2i, dir: Vector2i, max_fields: int) -> int:
 
 
 func tick(dt_ms: int) -> void:
+	for player: SimPlayer in players.values():
+		if player.shield_grace_ms > 0:
+			player.shield_grace_ms = maxi(0, player.shield_grace_ms - dt_ms)
 	_update_sudden_death(dt_ms)
 	_move_players(dt_ms)
 	_slide_on_ice(dt_ms)
@@ -302,15 +335,15 @@ func _detonate(bomb: SimBomb) -> void:
 	explosion.origin = bomb.cell
 	explosion.cells.append(bomb.cell)
 	for dir in DIRECTIONS:
-		_cast_ray(explosion, bomb.power, dir)
+		_cast_ray(explosion, bomb.power, dir, bomb.pierce)
 	for cell in explosion.cells:
 		_chain_bomb_at(cell)
 	explosions.append(explosion)
 	bomb_exploded.emit(bomb, explosion)
 
 
-# Stoppt vor Blockierern und vor Extras; nur dieses erste Hindernis wird zerstört.
-func _cast_ray(explosion: SimExplosion, power: int, dir: Vector2i) -> void:
+# Stoppt vor Blockierern und vor Extras; mit Pierce schlägt der Strahl durch zerstörbare Boxen hindurch.
+func _cast_ray(explosion: SimExplosion, power: int, dir: Vector2i, pierce := false) -> void:
 	for step in range(1, power + 1):
 		var cell := explosion.origin + dir * step
 		if not board.in_bounds(cell):
@@ -319,6 +352,9 @@ func _cast_ray(explosion: SimExplosion, power: int, dir: Vector2i) -> void:
 		if SimTile.is_blocking(tile):
 			if SimTile.is_destructible(tile):
 				_pending_boxes[cell] = true
+				if pierce:
+					explosion.cells.append(cell)
+					continue
 			return
 		if extras.has(cell):
 			extras.erase(cell)
@@ -349,6 +385,12 @@ func _apply_explosion_damage() -> void:
 		for player_id in players:
 			var player: SimPlayer = players[player_id]
 			if player.alive and player.cell in explosion.cells:
+				if player.shield_grace_ms > 0:
+					continue
+				if player.has_shield:
+					player.has_shield = false
+					player.shield_grace_ms = SimConstants.SHIELD_GRACE_MS
+					continue
 				player.alive = false
 				_drop_collected_extras(player)
 				var killer_id := explosion.owner_id
@@ -390,7 +432,20 @@ func _apply_extra(player: SimPlayer, type: int) -> void:
 		SimExtra.Type.GLOVE:
 			player.can_glove = true
 			player.extra_gloves += 1
-		SimExtra.Type.OVERDRIVE, SimExtra.Type.REVERSE, SimExtra.Type.AUTOBOMB:
+		SimExtra.Type.PIERCE_BOMB:
+			player.can_pierce = true
+			player.extra_pierce += 1
+		SimExtra.Type.LINE_BOMB:
+			player.can_line_bomb = true
+			player.extra_line_bomb += 1
+		SimExtra.Type.FULL_FIRE:
+			var gain := maxi(0, SimConstants.MAX_POWER - player.power)
+			player.power = SimConstants.MAX_POWER
+			player.extra_power += gain
+		SimExtra.Type.SHIELD:
+			player.has_shield = true
+			player.extra_shield += 1
+		SimExtra.Type.OVERDRIVE, SimExtra.Type.REVERSE, SimExtra.Type.AUTOBOMB, SimExtra.Type.SLOW, SimExtra.Type.NO_BOMB, SimExtra.Type.SHORT_FUSE, SimExtra.Type.WEAK_FLAME:
 			_infect(player, type)
 
 
@@ -433,7 +488,8 @@ func _drop_collected_extras(player: SimPlayer) -> void:
 	for pair in [
 		[SimExtra.Type.BOMB, player.extra_bombs], [SimExtra.Type.POWER, player.extra_power],
 		[SimExtra.Type.SKATEBOARD, player.extra_skateboards], [SimExtra.Type.KICK, player.extra_kick],
-		[SimExtra.Type.GLOVE, player.extra_gloves],
+		[SimExtra.Type.GLOVE, player.extra_gloves], [SimExtra.Type.PIERCE_BOMB, player.extra_pierce],
+		[SimExtra.Type.LINE_BOMB, player.extra_line_bomb], [SimExtra.Type.SHIELD, player.extra_shield],
 	]:
 		for i in pair[1]:
 			_spawn_extra_on_free_cell(pair[0])
@@ -442,6 +498,9 @@ func _drop_collected_extras(player: SimPlayer) -> void:
 	player.extra_skateboards = 0
 	player.extra_kick = 0
 	player.extra_gloves = 0
+	player.extra_pierce = 0
+	player.extra_line_bomb = 0
+	player.extra_shield = 0
 
 
 func _spawn_extra_on_free_cell(type: int) -> void:

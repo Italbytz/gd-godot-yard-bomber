@@ -1,24 +1,64 @@
 class_name SimExtra
 extends RefCounted
 
-enum Type { NONE = -1, POWER, BOMB, SKATEBOARD, KICK, GLOVE, OVERDRIVE, REVERSE, AUTOBOMB }
+enum Type {
+	NONE = -1,
+	POWER,
+	BOMB,
+	SKATEBOARD,
+	KICK,
+	GLOVE,
+	OVERDRIVE,
+	REVERSE,
+	AUTOBOMB,
+	PIERCE_BOMB,
+	LINE_BOMB,
+	FULL_FIRE,
+	SHIELD,
+	SLOW,
+	NO_BOMB,
+	SHORT_FUSE,
+	WEAK_FLAME,
+}
 
-const ALL_TYPES := 8
+const ALL_TYPES := 16
+const CLASSIC_EXTRAS: Array[int] = [Type.POWER, Type.BOMB, Type.SKATEBOARD, Type.KICK, Type.GLOVE]
+const CLASSIC_DISEASES: Array[int] = [Type.OVERDRIVE, Type.REVERSE, Type.AUTOBOMB]
+const ALL_DISEASES: Array[int] = [
+	Type.OVERDRIVE, Type.REVERSE, Type.AUTOBOMB,
+	Type.SLOW, Type.NO_BOMB, Type.SHORT_FUSE, Type.WEAK_FLAME,
+]
+const SPECIAL_WEIGHTS := {
+	Type.KICK: 4,
+	Type.GLOVE: 4,
+	Type.PIERCE_BOMB: 2,
+	Type.LINE_BOMB: 2,
+	Type.FULL_FIRE: 1,
+	Type.SHIELD: 1,
+}
 
 
-# Würfelt den Drop einer zerstörten Box wie im Original (ORIGINAL_BEHAVIOR 4.7):
-# ein deaktivierter Typ löst einen kompletten Neuwurf aus, "nichts" beendet den Wurf.
+# Würfelt den Drop einer zerstörten Box im Bucket-System:
+# Basis-Power-Ups (Power/Bomb/Skateboard) behalten konstante 12,5 % je Kategorie.
+# Neue Spezial-Power-Ups und Diseases teilen sich ausschließlich Bucket 3 bzw. Bucket 4.
 static func roll(rng: RandomNumberGenerator, disabled: Array = []) -> int:
-	if disabled.size() >= ALL_TYPES:
+	if _all_disabled(disabled):
 		return Type.NONE
-	while true:
-		var result := _roll_once(rng)
+	for _attempt in range(64):
+		var result := _roll_once(rng, disabled)
 		if result == Type.NONE or result not in disabled:
 			return result
 	return Type.NONE
 
 
-static func _roll_once(rng: RandomNumberGenerator) -> int:
+static func _all_disabled(disabled: Array) -> bool:
+	for t in range(ALL_TYPES):
+		if t not in disabled:
+			return false
+	return true
+
+
+static func _roll_once(rng: RandomNumberGenerator, disabled: Array) -> int:
 	match rng.randi() % 8:
 		0:
 			return Type.POWER
@@ -27,13 +67,40 @@ static func _roll_once(rng: RandomNumberGenerator) -> int:
 		2:
 			return Type.SKATEBOARD
 		3:
-			return Type.KICK if rng.randi() % 2 == 0 else Type.GLOVE
+			var picked := _pick_weighted_special(rng, disabled)
+			# Sentinel: wenn der ganze Bucket deaktiviert ist, erzwingt ein nicht-NONE-Wert in `disabled` den Neuwurf.
+			return picked if picked != Type.NONE else Type.KICK
 		4:
-			match rng.randi() % 16:
-				0:
-					return Type.REVERSE
-				1:
-					return Type.AUTOBOMB
-				2:
-					return Type.OVERDRIVE
+			if rng.randi() % 16 < 3:
+				var disease := _pick_disease(rng, disabled)
+				return disease if disease != Type.NONE else Type.OVERDRIVE
+			return Type.NONE
 	return Type.NONE
+
+
+static func _pick_weighted_special(rng: RandomNumberGenerator, disabled: Array) -> int:
+	var total := 0
+	for t: int in SPECIAL_WEIGHTS:
+		if t not in disabled:
+			total += int(SPECIAL_WEIGHTS[t])
+	if total <= 0:
+		return Type.NONE
+	var r := rng.randi() % total
+	var acc := 0
+	for t: int in SPECIAL_WEIGHTS:
+		if t in disabled:
+			continue
+		acc += int(SPECIAL_WEIGHTS[t])
+		if r < acc:
+			return t
+	return Type.NONE
+
+
+static func _pick_disease(rng: RandomNumberGenerator, disabled: Array) -> int:
+	var pool: Array[int] = []
+	for d in ALL_DISEASES:
+		if d not in disabled:
+			pool.append(d)
+	if pool.is_empty():
+		return Type.NONE
+	return pool[rng.randi() % pool.size()]

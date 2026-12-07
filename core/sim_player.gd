@@ -26,12 +26,19 @@ var moved := false
 var ice_remainder_milli := 0
 var can_kick := false
 var can_glove := false
+var can_pierce := false
+var can_line_bomb := false
+var has_shield := false
+var shield_grace_ms := 0
 # Aufgesammelte Extras (ohne Startausrüstung); sie fallen beim Tod wieder aus.
 var extra_bombs := 0
 var extra_power := 0
 var extra_skateboards := 0
 var extra_kick := 0
 var extra_gloves := 0
+var extra_pierce := 0
+var extra_line_bomb := 0
+var extra_shield := 0
 # Aktive Krankheit (SimExtra.Type.OVERDRIVE/REVERSE/AUTOBOMB) oder NONE.
 var disease: int = SimExtra.Type.NONE
 var disease_ms := 0
@@ -46,6 +53,8 @@ func speed() -> int:
 	var value := SimConstants.BASE_PLAYER_SPEED + speed_bonus + SimConstants.SKATEBOARD_SPEED_BONUS * mini(skateboards, SimConstants.MAX_SKATEBOARDS)
 	if disease == SimExtra.Type.OVERDRIVE:
 		value += SimConstants.OVERDRIVE_SPEED_BONUS
+	elif disease == SimExtra.Type.SLOW:
+		value = maxi(SimConstants.MIN_PLAYER_SPEED, value - SimConstants.SLOW_SPEED_PENALTY)
 	return value
 
 
@@ -58,4 +67,4 @@ func is_diseased() -> bool:
 
 
 func can_place_bomb() -> bool:
-	return alive and active_bombs < max_bombs
+	return alive and disease != SimExtra.Type.NO_BOMB and active_bombs < max_bombs

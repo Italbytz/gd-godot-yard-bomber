@@ -23,6 +23,14 @@ const EXTRA_MODELS := {
 	SimExtra.Type.OVERDRIVE: "res://assets/models/mini-dungeon/potion.glb",
 	SimExtra.Type.REVERSE: "res://assets/models/mini-dungeon/potion.glb",
 	SimExtra.Type.AUTOBOMB: "res://assets/models/mini-dungeon/potion.glb",
+	SimExtra.Type.PIERCE_BOMB: "res://assets/models/mini-dungeon/weapon-spear.glb",
+	SimExtra.Type.LINE_BOMB: "res://assets/models/mini-dungeon/pot.glb",
+	SimExtra.Type.FULL_FIRE: "res://assets/models/mini-dungeon/weapon-sword.glb",
+	SimExtra.Type.SHIELD: "res://assets/models/mini-dungeon/shield-round.glb",
+	SimExtra.Type.SLOW: "res://assets/models/mini-dungeon/potion.glb",
+	SimExtra.Type.NO_BOMB: "res://assets/models/mini-dungeon/potion.glb",
+	SimExtra.Type.SHORT_FUSE: "res://assets/models/mini-dungeon/potion.glb",
+	SimExtra.Type.WEAK_FLAME: "res://assets/models/mini-dungeon/potion.glb",
 }
 const EXTRA_TEXTURES := {
 	SimExtra.Type.POWER: "res://assets/textures/drops/token_power.png",
@@ -39,11 +47,19 @@ const EXTRA_COLORS := {
 	SimExtra.Type.SKATEBOARD: Color("66bb6a"), SimExtra.Type.KICK: Color("42a5f5"),
 	SimExtra.Type.GLOVE: Color("ab47bc"), SimExtra.Type.OVERDRIVE: Color("ffee58"),
 	SimExtra.Type.REVERSE: Color("8d6e63"), SimExtra.Type.AUTOBOMB: Color("ec407a"),
+	SimExtra.Type.PIERCE_BOMB: Color("ff5252"), SimExtra.Type.LINE_BOMB: Color("26c6da"),
+	SimExtra.Type.FULL_FIRE: Color("ffd54f"), SimExtra.Type.SHIELD: Color("29b6f6"),
+	SimExtra.Type.SLOW: Color("78909c"), SimExtra.Type.NO_BOMB: Color("ef5350"),
+	SimExtra.Type.SHORT_FUSE: Color("ffa726"), SimExtra.Type.WEAK_FLAME: Color("ba68c8"),
 }
 const EXTRA_LETTERS := {
 	SimExtra.Type.POWER: "P", SimExtra.Type.BOMB: "B", SimExtra.Type.SKATEBOARD: "S",
 	SimExtra.Type.KICK: "K", SimExtra.Type.GLOVE: "G",
 	SimExtra.Type.OVERDRIVE: "O", SimExtra.Type.REVERSE: "R", SimExtra.Type.AUTOBOMB: "A",
+	SimExtra.Type.PIERCE_BOMB: "X", SimExtra.Type.LINE_BOMB: "L",
+	SimExtra.Type.FULL_FIRE: "F", SimExtra.Type.SHIELD: "V",
+	SimExtra.Type.SLOW: "T", SimExtra.Type.NO_BOMB: "N",
+	SimExtra.Type.SHORT_FUSE: "Z", SimExtra.Type.WEAK_FLAME: "W",
 }
 const EXTRA_I18N_KEYS := {
 	SimExtra.Type.POWER: "PICKUP_POWER",
@@ -55,8 +71,21 @@ const EXTRA_I18N_KEYS := {
 	SimExtra.Type.REVERSE: "PICKUP_REVERSE",
 	SimExtra.Type.AUTOBOMB: "PICKUP_AUTOBOMB",
 }
+const EXTRA_FALLBACK_LABELS := {
+	SimExtra.Type.PIERCE_BOMB: "DURCHSCHLAG!",
+	SimExtra.Type.LINE_BOMB: "BOMBENREIHE!",
+	SimExtra.Type.FULL_FIRE: "MAX FLAMME!",
+	SimExtra.Type.SHIELD: "SCHUTZSCHILD!",
+	SimExtra.Type.SLOW: "SCHLEICHEN!",
+	SimExtra.Type.NO_BOMB: "LADEHEMMUNG!",
+	SimExtra.Type.SHORT_FUSE: "KURZE LUNTE!",
+	SimExtra.Type.WEAK_FLAME: "MINIFLAMME!",
+}
 
-const DISEASES: Array[int] = [SimExtra.Type.OVERDRIVE, SimExtra.Type.REVERSE, SimExtra.Type.AUTOBOMB]
+const DISEASES: Array[int] = [
+	SimExtra.Type.OVERDRIVE, SimExtra.Type.REVERSE, SimExtra.Type.AUTOBOMB,
+	SimExtra.Type.SLOW, SimExtra.Type.NO_BOMB, SimExtra.Type.SHORT_FUSE, SimExtra.Type.WEAK_FLAME,
+]
 
 var world: SimWorld
 
@@ -299,8 +328,8 @@ func _connect_effects() -> void:
 		var ppos := _world_pos(Vector2(player.pos))
 		_effects.pickup(ppos, color)
 		var key: String = EXTRA_I18N_KEYS.get(type, "")
-		if not key.is_empty():
-			var txt := I18n.text(key)
+		var txt := I18n.text(key) if not key.is_empty() else str(EXTRA_FALLBACK_LABELS.get(type, ""))
+		if not txt.is_empty():
 			var text_color: Color = Color("e040fb") if type in DISEASES else color.lightened(0.25)
 			_effects.pickup_text(ppos, txt, text_color)
 	)

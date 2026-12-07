@@ -147,3 +147,63 @@ func test_death_drops_only_collected_extras() -> void:
 	types.sort()
 	assert_array(types).is_equal([SimExtra.Type.POWER, SimExtra.Type.KICK])
 	assert_int(p.extra_power).is_equal(0)
+
+
+func test_new_powerups_pierce_line_full_fire_and_shield() -> void:
+	var world := _world()
+	var p: SimPlayer = world.players[1]
+	_give(world, SimExtra.Type.FULL_FIRE)
+	assert_int(p.power).is_equal(SimConstants.MAX_POWER)
+
+	_give(world, SimExtra.Type.PIERCE_BOMB)
+	assert_bool(p.can_pierce).is_true()
+	world.board.set_tile(Vector2i(3, 2), SimTile.Type.BOX)
+	world.board.set_tile(Vector2i(4, 2), SimTile.Type.BOX)
+	world.place_bomb(1)
+	world.tick(SimConstants.BOMB_COUNTDOWN_MS)
+	assert_int(world.board.get_tile(Vector2i(3, 2))).is_equal(SimTile.Type.GROUND)
+	assert_int(world.board.get_tile(Vector2i(4, 2))).is_equal(SimTile.Type.GROUND)
+	assert_bool(p.alive).is_false()
+
+	var w2 := _world()
+	var p2: SimPlayer = w2.players[1]
+	_give(w2, SimExtra.Type.SHIELD)
+	assert_bool(p2.has_shield).is_true()
+	w2.place_bomb(1)
+	w2.tick(SimConstants.BOMB_COUNTDOWN_MS)
+	assert_bool(p2.alive).is_true()
+	assert_bool(p2.has_shield).is_false()
+
+	var w3 := _world()
+	var p3: SimPlayer = w3.players[1]
+	p3.max_bombs = 3
+	p3.facing = Vector2i.RIGHT
+	_give(w3, SimExtra.Type.LINE_BOMB)
+	w3.action_bomb(1)
+	w3.action_bomb(1)
+	assert_int(w3.bombs.size()).is_equal(3)
+
+
+func test_new_diseases_slow_no_bomb_short_fuse_and_weak_flame() -> void:
+	var world := _world()
+	var p: SimPlayer = world.players[1]
+	var base_speed := p.speed()
+	_give(world, SimExtra.Type.SLOW)
+	assert_int(p.speed()).is_less(base_speed)
+
+	_give(world, SimExtra.Type.NO_BOMB)
+	assert_bool(p.can_place_bomb()).is_false()
+	assert_object(world.place_bomb(1)).is_null()
+
+	_give(world, SimExtra.Type.SHORT_FUSE)
+	var b1 := world.place_bomb(1)
+	assert_int(b1.timer_ms).is_equal(SimConstants.SHORT_FUSE_MS)
+
+	p.power = 5
+	_give(world, SimExtra.Type.WEAK_FLAME)
+	var w2 := _world()
+	var p2: SimPlayer = w2.players[1]
+	p2.power = 5
+	_give(w2, SimExtra.Type.WEAK_FLAME)
+	var b2 := w2.place_bomb(1)
+	assert_int(b2.power).is_equal(1)

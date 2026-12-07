@@ -165,6 +165,15 @@ Passen direkt in `_update_diseases()`, Ansteckung und die HUD-Statuszeile:
 - **Sumpf / Schlamm (`MUD`):** Verlangsamt Spieler auf diesem Feld (Gegenstück zu `ICE`).
 
 ### 8.4 Priorisierte Empfehlung (Aufwand vs. Spielwert)
-1. **Quick Wins (Diseases):** `SLOW`, `NO_BOMB`, `SHORT_FUSE` (nahtlos im bestehenden Disease- & HUD-System).
-2. **Taktik-Upgrades (Power-Ups):** `PIERCE_BOMB` und `LINE_BOMB` (keine neue Tastenbelegung nötig).
+1. **Quick Wins (Diseases):** `SLOW`, `NO_BOMB`, `SHORT_FUSE`, `WEAK_FLAME` (nahtlos im bestehenden Disease- & HUD-System).
+2. **Taktik-Upgrades (Power-Ups):** `PIERCE_BOMB`, `LINE_BOMB`, `FULL_FIRE`, `SHIELD` (keine neue Tastenbelegung nötig).
 3. **Arena-Abwechslung (Tiles):** `CONVEYOR_*` / `MUD` sowie `PORTAL` für neue `.map`-Arenen.
+
+### 8.5 Balancing-Konzept: Bucket-Drops, Presets & Untermenü (Worms-Prinzip)
+Damit neue Extras die Drop-Rate der Basis-Power-Ups (`BOMB`, `POWER`, `SKATEBOARD` je 12,5 %) nicht verwässern und das klassische Balancing erhalten bleibt:
+- **Kategorien-Buckets in `SimExtra`:** Erweiterungen werden ausschließlich innerhalb des Spezial-Buckets (Slot `3`) bzw. des Disease-Buckets (Slot `4`) gewichtet. Deaktivierte Typen werden zuerst innerhalb ihres Buckets herausgefiltert, sodass Basis-Chancen stabil bleiben.
+- **Presets (`extra_preset`):**
+  - **Klassik (Default):** Nur Original-ClanBomber-Extras (`POWER`, `BOMB`, `SKATEBOARD`, `KICK`, `GLOVE` + 3 Original-Diseases).
+  - **Arcade+:** Klassik + ausgewogene Erweiterungen (`PIERCE_BOMB`, `LINE_BOMB`, `SLOW`, `SHORT_FUSE`, `WEAK_FLAME`).
+  - **Chaos:** Alle Power-Ups und alle Diseases aktiv (inkl. `FULL_FIRE`, `SHIELD`, `NO_BOMB`).
+  - **Custom:** Einzelne Power-Ups und Diseases im Untermenü über `disabled_extras` frei an-/ausschaltbar.

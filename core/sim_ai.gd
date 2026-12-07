@@ -227,19 +227,25 @@ func _is_good_extra(world: SimWorld, cell: Vector2i) -> bool:
 	return type != SimExtra.Type.OVERDRIVE and type != SimExtra.Type.REVERSE and type != SimExtra.Type.AUTOBOMB
 
 
+func _effective_power(player: SimPlayer) -> int:
+	return 1 if player.disease == SimExtra.Type.WEAK_FLAME else player.power
+
+
 # Eine Bombe lohnt sich, wenn ihre Flammen eine Box oder einen lebenden Gegner erreichen.
 func _bomb_is_useful(world: SimWorld, player: SimPlayer, cell: Vector2i) -> bool:
 	if not player.can_place_bomb() or world.bomb_at(cell) != null:
 		return false
+	var eff_power := _effective_power(player)
 	for dir in DIRECTIONS:
-		for step in range(1, player.power + 1):
+		for step in range(1, eff_power + 1):
 			var target := cell + dir * step
 			if not world.board.in_bounds(target):
 				break
 			if world.board.is_blocking(target):
 				if SimTile.is_destructible(world.board.get_tile(target)):
 					return true
-				break
+				if not player.can_pierce:
+					break
 			if world.is_enemy_in(target, player_id):
 				return true
 	return false
@@ -249,7 +255,8 @@ func _bomb_is_useful(world: SimWorld, player: SimPlayer, cell: Vector2i) -> bool
 # Der Weg darf durch die neue Flammenzone führen, solange er sie vor der Detonation verlässt.
 func _has_escape(world: SimWorld, player: SimPlayer, cell: Vector2i, danger: Dictionary) -> bool:
 	var combined := danger.duplicate()
-	_merge_blast(world, combined, cell, player.power, world.bomb_countdown_ms)
+	var fuse_ms := mini(world.bomb_countdown_ms, SimConstants.SHORT_FUSE_MS) if player.disease == SimExtra.Type.SHORT_FUSE else world.bomb_countdown_ms
+	_merge_blast(world, combined, cell, _effective_power(player), fuse_ms)
 	var result := _search(world, player, cell, func(c: Vector2i) -> bool: return not combined.has(c),
 		false, combined)
 	return result[1] > 0

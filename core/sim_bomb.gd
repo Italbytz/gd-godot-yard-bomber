@@ -13,6 +13,7 @@ var cell: Vector2i:
 		pos = Vector2i(value * int(SimConstants.CELL_SIZE))
 var power := 1
 var timer_ms := SimConstants.BOMB_COUNTDOWN_MS
+var pierce := false
 # Rollrichtung nach einem Kick (kardinal oder ZERO).
 var move_dir := Vector2i.ZERO
 var move_remainder_milli := 0

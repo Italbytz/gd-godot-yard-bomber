@@ -81,6 +81,22 @@ var mod_hyper: bool = false
 var mod_max_power: bool = false
 var mod_ice_age: bool = false
 
+enum ExtraPreset { CLASSIC, ARCADE_PLUS, CHAOS, CUSTOM }
+const EXTRA_PRESET_NAMES: Array[String] = ["KLASSIK", "ARCADE+", "CHAOS", "CUSTOM"]
+const ARCADE_PLUS_EXTRAS: Array[int] = [
+	SimExtra.Type.POWER, SimExtra.Type.BOMB, SimExtra.Type.SKATEBOARD,
+	SimExtra.Type.KICK, SimExtra.Type.GLOVE,
+	SimExtra.Type.PIERCE_BOMB, SimExtra.Type.LINE_BOMB,
+	SimExtra.Type.OVERDRIVE, SimExtra.Type.REVERSE, SimExtra.Type.AUTOBOMB,
+	SimExtra.Type.SLOW, SimExtra.Type.SHORT_FUSE, SimExtra.Type.WEAK_FLAME,
+]
+var extra_preset: int = ExtraPreset.CLASSIC
+var enabled_extras: Dictionary = {}
+
+
+func _init() -> void:
+	apply_extra_preset(ExtraPreset.CLASSIC)
+
 
 # --- Externe Kartenordner ---
 
@@ -296,6 +312,51 @@ func diseases_label() -> String:
 	return "AN" if diseases_enabled else "AUS"
 
 
+func apply_extra_preset(preset: int) -> void:
+	extra_preset = clampi(preset, 0, ExtraPreset.CUSTOM)
+	if extra_preset == ExtraPreset.CUSTOM:
+		return
+	for t in range(SimExtra.ALL_TYPES):
+		match extra_preset:
+			ExtraPreset.CLASSIC:
+				enabled_extras[t] = t in SimExtra.CLASSIC_EXTRAS or t in SimExtra.CLASSIC_DISEASES
+			ExtraPreset.ARCADE_PLUS:
+				enabled_extras[t] = t in ARCADE_PLUS_EXTRAS
+			ExtraPreset.CHAOS:
+				enabled_extras[t] = true
+
+
+func cycle_extra_preset(step: int = 1, wrap := true) -> void:
+	var presets := [ExtraPreset.CLASSIC, ExtraPreset.ARCADE_PLUS, ExtraPreset.CHAOS]
+	var idx := presets.find(extra_preset)
+	if idx < 0:
+		apply_extra_preset(ExtraPreset.CLASSIC)
+		return
+	var next_idx := posmod(idx + step, presets.size()) if wrap else clampi(idx + step, 0, presets.size() - 1)
+	apply_extra_preset(presets[next_idx])
+
+
+func extra_preset_label() -> String:
+	return EXTRA_PRESET_NAMES[clampi(extra_preset, 0, EXTRA_PRESET_NAMES.size() - 1)]
+
+
+func is_extra_enabled(type: int) -> bool:
+	return bool(enabled_extras.get(type, false))
+
+
+func toggle_extra_enabled(type: int) -> void:
+	enabled_extras[type] = not is_extra_enabled(type)
+	extra_preset = ExtraPreset.CUSTOM
+
+
+func disabled_extras_list() -> Array[int]:
+	var out: Array[int] = []
+	for t in range(SimExtra.ALL_TYPES):
+		if not is_extra_enabled(t) or (not diseases_enabled and t in SimExtra.ALL_DISEASES):
+			out.append(t)
+	return out
+
+
 # --- Karten ---
 
 func order_label() -> String:
@@ -502,6 +563,12 @@ func save_to(path: String) -> Error:
 	file.set_value("match", "mod_hyper", mod_hyper)
 	file.set_value("match", "mod_max_power", mod_max_power)
 	file.set_value("match", "mod_ice_age", mod_ice_age)
+	file.set_value("match", "extra_preset", extra_preset)
+	var saved_disabled: Array[int] = []
+	for t in range(SimExtra.ALL_TYPES):
+		if not is_extra_enabled(t):
+			saved_disabled.append(t)
+	file.set_value("match", "disabled_extras", saved_disabled)
 	file.set_value("audio", "music", music_volume)
 	file.set_value("audio", "sfx", sfx_volume)
 	file.set_value("video", "screen_shake", screen_shake)
@@ -549,6 +616,14 @@ func load_from(path: String, known_maps: Array[String]) -> void:
 	mod_hyper = bool(file.get_value("match", "mod_hyper", mod_hyper))
 	mod_max_power = bool(file.get_value("match", "mod_max_power", mod_max_power))
 	mod_ice_age = bool(file.get_value("match", "mod_ice_age", mod_ice_age))
+	var saved_preset := clampi(int(file.get_value("match", "extra_preset", extra_preset)), 0, ExtraPreset.CUSTOM)
+	if saved_preset == ExtraPreset.CUSTOM:
+		extra_preset = ExtraPreset.CUSTOM
+		var saved_disabled: Array = file.get_value("match", "disabled_extras", [])
+		for t in range(SimExtra.ALL_TYPES):
+			enabled_extras[t] = not saved_disabled.has(t)
+	else:
+		apply_extra_preset(saved_preset)
 	music_volume = clampi(int(file.get_value("audio", "music", music_volume)), 0, VOLUME_LEVELS.size() - 1)
 	sfx_volume = clampi(int(file.get_value("audio", "sfx", sfx_volume)), 0, VOLUME_LEVELS.size() - 1)
 	screen_shake = clampi(int(file.get_value("video", "screen_shake", screen_shake)), 0, SHAKE_LEVELS.size() - 1)

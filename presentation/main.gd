@@ -88,6 +88,7 @@ var _match_pos_btn: Button
 var _match_shake_btn: Button
 var _match_theme_btn: Button
 var _match_mods_btn: Button
+var _match_extras_btn: Button
 var _mods_box: VBoxContainer
 var _mods_mode_btn: Button
 var _mods_blackout_btn: Button
@@ -95,8 +96,13 @@ var _mods_hyper_btn: Button
 var _mods_maxpower_btn: Button
 var _mods_ice_btn: Button
 var _mods_back_btn: Button
+var _extras_box: VBoxContainer
+var _extras_preset_btn: Button
+var _extras_toggle_btns: Dictionary = {}
+var _extras_back_btn: Button
 var _match_main_controls: Array[Control] = []
 var _mods_submenu_open := false
+var _extras_submenu_open := false
 var _help_rich: RichTextLabel
 var _help_tab_idx := 0
 var _lb_lbl: Label
@@ -435,8 +441,7 @@ func _try_load_map(map_name: String) -> bool:
 	_world = SimWorld.new(SimBoard.from_map(data), _rng)
 	_world.round_time_ms = config.round_time_ms()
 	_world.bomb_countdown_ms = config.bomb_countdown_ms
-	if not config.diseases_enabled:
-		_world.disabled_extras.append_array([SimExtra.Type.OVERDRIVE, SimExtra.Type.REVERSE, SimExtra.Type.AUTOBOMB])
+	_world.disabled_extras = config.disabled_extras_list()
 	_hurry_threshold_ms = mini(HURRY_LIMIT_MS, maxi(3000, _world.round_time_ms - 5000))
 	_ais.clear()
 	var starts := data.start_cells(active, config.random_positions, _rng)
@@ -966,16 +971,35 @@ func _sync_hud_player_statuses() -> void:
 			txt += "  🥾"
 		if p.can_glove:
 			txt += "  🧤"
+		if p.can_pierce:
+			txt += "  🗡️"
+		if p.can_line_bomb:
+			txt += "  ⋯"
+		if p.has_shield:
+			txt += "  🛡️"
 		var col := Color(0.84, 0.90, 0.98, 0.92)
-		if p.disease == SimExtra.Type.OVERDRIVE:
-			txt += "  ☣️RASEN"
-			col = Color(1.0, 0.45, 0.38, 0.98)
-		elif p.disease == SimExtra.Type.REVERSE:
-			txt += "  ☣️VERKEHRT"
-			col = Color(1.0, 0.45, 0.38, 0.98)
-		elif p.disease == SimExtra.Type.AUTOBOMB:
-			txt += "  ☣️DAUERBOMBE"
-			col = Color(1.0, 0.45, 0.38, 0.98)
+		match p.disease:
+			SimExtra.Type.OVERDRIVE:
+				txt += "  ☣️RASEN"
+				col = Color(1.0, 0.45, 0.38, 0.98)
+			SimExtra.Type.REVERSE:
+				txt += "  ☣️VERKEHRT"
+				col = Color(1.0, 0.45, 0.38, 0.98)
+			SimExtra.Type.AUTOBOMB:
+				txt += "  ☣️DAUERBOMBE"
+				col = Color(1.0, 0.45, 0.38, 0.98)
+			SimExtra.Type.SLOW:
+				txt += "  ☣️SCHLEICH"
+				col = Color(1.0, 0.45, 0.38, 0.98)
+			SimExtra.Type.NO_BOMB:
+				txt += "  ☣️LADEHEMM"
+				col = Color(1.0, 0.45, 0.38, 0.98)
+			SimExtra.Type.SHORT_FUSE:
+				txt += "  ☣️KURZ-LUNTE"
+				col = Color(1.0, 0.45, 0.38, 0.98)
+			SimExtra.Type.WEAK_FLAME:
+				txt += "  ☣️MINIFLAMME"
+				col = Color(1.0, 0.45, 0.38, 0.98)
 		_hud_bar.set_status(hi, txt, col)
 
 
@@ -1217,8 +1241,15 @@ func _build_couch_ui() -> void:
 	_match_mods_btn.pressed.connect(func() -> void: _set_mods_submenu(true))
 	_shell.match_box.add_child(_match_mods_btn)
 
-	_match_main_controls = [_match_pts_btn, _match_target_btn, _match_time_btn, _match_bomb_btn, _match_diseases_btn, _match_pos_btn, _match_shake_btn, _match_theme_btn, _match_mods_btn]
+	_match_extras_btn = Button.new()
+	_match_extras_btn.custom_minimum_size = Vector2(400, 44)
+	_match_extras_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_match_extras_btn.pressed.connect(func() -> void: _set_extras_submenu(true))
+	_shell.match_box.add_child(_match_extras_btn)
+
+	_match_main_controls = [_match_pts_btn, _match_target_btn, _match_time_btn, _match_bomb_btn, _match_diseases_btn, _match_pos_btn, _match_shake_btn, _match_theme_btn, _match_mods_btn, _match_extras_btn]
 	_build_mods_submenu()
+	_build_extras_submenu()
 	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, _match_main_controls)
 
 	# Subpage: HILFE
@@ -1482,6 +1513,8 @@ func _adjust_match_option(control: Control, step: int, wrap: bool) -> bool:
 		_menu.config.mod_max_power = not _menu.config.mod_max_power
 	elif control == _mods_ice_btn:
 		_menu.config.mod_ice_age = not _menu.config.mod_ice_age
+	elif control == _extras_preset_btn:
+		_menu.config.cycle_extra_preset(step, wrap)
 	else:
 		return false
 	_menu.config.save_to(SETTINGS_PATH)
@@ -1525,6 +1558,14 @@ func _refresh_couch_shell() -> void:
 		_match_theme_btn.text = "◀ ARENA-THEME: %s ▶" % _menu.config.arena_theme_label().to_upper()
 	if _match_mods_btn:
 		_match_mods_btn.text = "🎛 SPEZIALMODI (MODS): %s ▶" % _menu.config.mod_summary_label()
+	if _match_extras_btn:
+		_match_extras_btn.text = "🎁 EXTRAS & KRANKHEITEN: %s ▶" % _menu.config.extra_preset_label()
+	if _extras_preset_btn:
+		_extras_preset_btn.text = "◀ PRESET: %s ▶" % _menu.config.extra_preset_label()
+	for extra_type: int in _extras_toggle_btns:
+		var btn: Button = _extras_toggle_btns[extra_type]
+		var label_base: String = str(btn.get_meta("label_base", "EXTRA"))
+		btn.text = "%s: %s" % [label_base, "AN" if _menu.config.is_extra_enabled(extra_type) else "AUS"]
 	if _mods_mode_btn:
 		_mods_mode_btn.text = "◀ MODUS: %s ▶" % _menu.config.mod_mode_label()
 	if _mods_blackout_btn:
@@ -1535,7 +1576,7 @@ func _refresh_couch_shell() -> void:
 		_mods_maxpower_btn.text = "🔥 MAX-POWER (START-EXTRAS): %s" % ("AN" if _menu.config.mod_max_power else "AUS")
 	if _mods_ice_btn:
 		_mods_ice_btn.text = "❄️ EISZEIT (RUTSCHIG): %s" % ("AN" if _menu.config.mod_ice_age else "AUS")
-	if _mods_submenu_open:
+	if _mods_submenu_open or _extras_submenu_open:
 		for ctrl in _match_main_controls:
 			if is_instance_valid(ctrl):
 				ctrl.visible = false
@@ -1653,6 +1694,93 @@ func _set_mods_submenu(show_mods: bool) -> void:
 	var focus_list: Array[Control] = []
 	if show_mods:
 		focus_list = [_mods_mode_btn, _mods_blackout_btn, _mods_hyper_btn, _mods_maxpower_btn, _mods_ice_btn, _mods_back_btn]
+	else:
+		focus_list = _match_main_controls
+	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, focus_list)
+	if not focus_list.is_empty() and is_instance_valid(focus_list[0]):
+		focus_list[0].call_deferred("grab_focus")
+
+
+const EXTRA_TOGGLE_ITEMS := [
+	[SimExtra.Type.KICK, "🥾 KICK"],
+	[SimExtra.Type.GLOVE, "🧤 HANDSCHUH"],
+	[SimExtra.Type.PIERCE_BOMB, "🗡️ DURCHSCHLAG"],
+	[SimExtra.Type.LINE_BOMB, "⋯ BOMBENREIHE"],
+	[SimExtra.Type.FULL_FIRE, "🔥 MAX FLAMME"],
+	[SimExtra.Type.SHIELD, "🛡️ SCHUTZSCHILD"],
+	[SimExtra.Type.OVERDRIVE, "☣️ RASEN"],
+	[SimExtra.Type.REVERSE, "☣️ VERKEHRT"],
+	[SimExtra.Type.AUTOBOMB, "☣️ DAUERBOMBE"],
+	[SimExtra.Type.SLOW, "☣️ SCHLEICHEN"],
+	[SimExtra.Type.NO_BOMB, "☣️ LADEHEMMUNG"],
+	[SimExtra.Type.SHORT_FUSE, "☣️ KURZE LUNTE"],
+	[SimExtra.Type.WEAK_FLAME, "☣️ MINIFLAMME"],
+]
+
+
+func _build_extras_submenu() -> void:
+	if _shell == null:
+		return
+	_extras_box = VBoxContainer.new()
+	_extras_box.visible = false
+	_extras_box.add_theme_constant_override("separation", 8)
+	_shell.match_box.add_child(_extras_box)
+
+	_extras_preset_btn = Button.new()
+	_extras_preset_btn.custom_minimum_size = Vector2(460, 42)
+	_extras_preset_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_extras_preset_btn.pressed.connect(func() -> void: _adjust_match_option(_extras_preset_btn, 1, true))
+	_extras_box.add_child(_extras_preset_btn)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_extras_box.add_child(grid)
+
+	_extras_toggle_btns.clear()
+	for entry in EXTRA_TOGGLE_ITEMS:
+		var extra_type: int = entry[0]
+		var label_base: String = entry[1]
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(226, 36)
+		b.set_meta("label_base", label_base)
+		b.add_theme_font_size_override("font_size", 13)
+		b.pressed.connect(func() -> void:
+			_menu.config.toggle_extra_enabled(extra_type)
+			_menu.config.save_to(SETTINGS_PATH)
+			_refresh_couch_shell()
+		)
+		grid.add_child(b)
+		_extras_toggle_btns[extra_type] = b
+
+	_extras_back_btn = Button.new()
+	_extras_back_btn.custom_minimum_size = Vector2(460, 42)
+	_extras_back_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_extras_back_btn.text = "← ZURÜCK ZU MATCH"
+	_extras_back_btn.pressed.connect(func() -> void: _set_extras_submenu(false))
+	_extras_box.add_child(_extras_back_btn)
+
+
+func _set_extras_submenu(show_extras: bool) -> void:
+	if _shell == null or _extras_box == null:
+		return
+	_extras_submenu_open = show_extras
+	for ctrl in _match_main_controls:
+		if is_instance_valid(ctrl):
+			ctrl.visible = not show_extras
+	if not show_extras and _series_controls.has("refresh"):
+		(_series_controls["refresh"] as Callable).call()
+	_extras_box.visible = show_extras
+	var focus_list: Array[Control] = []
+	if show_extras:
+		focus_list.append(_extras_preset_btn)
+		for entry in EXTRA_TOGGLE_ITEMS:
+			var b: Control = _extras_toggle_btns.get(entry[0])
+			if b != null:
+				focus_list.append(b)
+		focus_list.append(_extras_back_btn)
 	else:
 		focus_list = _match_main_controls
 	_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, focus_list)

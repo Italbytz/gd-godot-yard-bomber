@@ -21,6 +21,10 @@ const MAX_POWER := 12
 
 const DISEASE_DURATION_MS := 10000
 const OVERDRIVE_SPEED_BONUS := 600 # px/s
+const SLOW_SPEED_PENALTY := 45 # px/s
+const MIN_PLAYER_SPEED := 45 # px/s
+const SHORT_FUSE_MS := 800
+const SHIELD_GRACE_MS := 900
 
 const BOMB_SPEED := 160 # px/s für Kick und Wurf
 const THROW_FIELDS := 4
