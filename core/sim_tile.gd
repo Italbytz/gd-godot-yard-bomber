@@ -1,7 +1,11 @@
 class_name SimTile
 extends RefCounted
 
-enum Type { GROUND, WALL, BOX, ICE, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, ARROW_DOWN, TRAP, HOLE, NONE, VANISHING }
+enum Type { GROUND, WALL, BOX, ICE, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, ARROW_DOWN, TRAP, HOLE, NONE, VANISHING, MUD, PORTAL_A, PORTAL_B }
+
+
+static func is_portal(type: int) -> bool:
+	return type == Type.PORTAL_A or type == Type.PORTAL_B
 
 
 static func is_blocking(type: int) -> bool:

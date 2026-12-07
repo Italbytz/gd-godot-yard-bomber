@@ -32,6 +32,7 @@ var trap_from := Vector2i.ZERO
 var trap_to := Vector2i.ZERO
 var trap_elapsed_ms := 0
 var trap_total_ms := 0
+var portal_lock_cell := Vector2i(-99, -99)
 
 
 func snap() -> void:

@@ -13,6 +13,7 @@ signal bomb_trapped(bomb: SimBomb)
 signal extra_collected(player_id: int, type: int)
 signal player_died(player_id: int, killer_id: int)
 signal player_falling(player_id: int)
+signal player_teleported(player_id: int, from_cell: Vector2i, to_cell: Vector2i)
 signal sudden_death_started
 signal tile_vanishing(cell: Vector2i)
 signal tile_vanished(cell: Vector2i)
@@ -121,6 +122,7 @@ func _spawn_bomb_at(player: SimPlayer, cell: Vector2i) -> SimBomb:
 	_next_bomb_id += 1
 	bomb.owner_id = player.id
 	bomb.cell = cell
+	bomb.portal_lock_cell = cell
 	bomb.power = 1 if player.disease == SimExtra.Type.WEAK_FLAME else player.power
 	bomb.pierce = player.can_pierce
 	bomb.timer_ms = maxi(1000, int(roundi(bomb_countdown_ms * 0.6))) if hyper_mode else bomb_countdown_ms
@@ -206,8 +208,10 @@ func tick(dt_ms: int) -> void:
 	_update_sudden_death(dt_ms)
 	_move_players(dt_ms)
 	_slide_on_ice(dt_ms)
+	_update_portals()
 	_update_falling(dt_ms)
 	_move_bombs(dt_ms)
+	_update_bomb_portals()
 	_collect_extras()
 	_update_diseases(dt_ms)
 	_age_explosions(dt_ms)
@@ -226,7 +230,10 @@ func _move_players(dt_ms: int) -> void:
 			player.moved = false
 			continue
 		var dir := -player.move_dir if player.disease == SimExtra.Type.REVERSE else player.move_dir
-		player.move_remainder_milli += player.speed() * dt_ms
+		var eff_speed := player.speed()
+		if board.get_tile(player.cell) == SimTile.Type.MUD:
+			eff_speed = maxi(SimConstants.MIN_PLAYER_SPEED, eff_speed / 2)
+		player.move_remainder_milli += eff_speed * dt_ms
 		var span := player.move_remainder_milli / 1000
 		player.move_remainder_milli -= span * 1000
 		var before := player.pos
@@ -264,6 +271,39 @@ func _slide_on_ice(dt_ms: int) -> void:
 		player.ice_remainder_milli -= span * 1000
 		if not SimMovement.advance(self, player, player.facing, span):
 			player.ice_remainder_milli = 0
+
+
+func _update_portals() -> void:
+	for id in players:
+		var player: SimPlayer = players[id]
+		if not player.alive or player.is_falling():
+			continue
+		var c := player.cell
+		if c != player.portal_lock_cell and not SimTile.is_portal(board.get_tile(c)):
+			player.portal_lock_cell = Vector2i(-99, -99)
+		if SimTile.is_portal(board.get_tile(c)) and c != player.portal_lock_cell:
+			var partner := board.find_portal_partner(c)
+			if partner != Vector2i(-1, -1) and not board.is_blocking(partner) and not SimTile.is_hole(board.get_tile(partner)):
+				player.cell = partner
+				player.portal_lock_cell = partner
+				player.move_remainder_milli = 0
+				player.ice_remainder_milli = 0
+				player_teleported.emit(player.id, c, partner)
+
+
+func _update_bomb_portals() -> void:
+	for bomb in bombs:
+		if bomb.flying or bomb.trapped or bomb.trap_flight:
+			continue
+		var c := bomb.cell
+		if c != bomb.portal_lock_cell and not SimTile.is_portal(board.get_tile(c)):
+			bomb.portal_lock_cell = Vector2i(-99, -99)
+		if bomb.move_dir != Vector2i.ZERO and SimTile.is_portal(board.get_tile(c)) and c != bomb.portal_lock_cell:
+			var partner := board.find_portal_partner(c)
+			if partner != Vector2i(-1, -1) and not board.is_blocking(partner) and not SimTile.is_hole(board.get_tile(partner)) and bomb_at(partner) == null:
+				bomb.cell = partner
+				bomb.portal_lock_cell = partner
+				bomb.move_remainder_milli = 0
 
 
 func _move_bombs(dt_ms: int) -> void:

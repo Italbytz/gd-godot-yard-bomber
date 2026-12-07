@@ -178,3 +178,36 @@ func test_player_walks_into_none_and_dies() -> void:
 	_run(world, 1010)
 	assert_bool(player.alive).is_false()
 
+
+func test_mud_slows_player() -> void:
+	var w_ground := _world()
+	var p_ground := w_ground.add_player(1, Vector2i(2, 2))
+	w_ground.set_move_dir(1, Vector2i.RIGHT)
+	_run(w_ground, 300)
+
+	var w_mud := _world()
+	w_mud.board.set_tile(Vector2i(2, 2), SimTile.Type.MUD)
+	w_mud.board.set_tile(Vector2i(3, 2), SimTile.Type.MUD)
+	var p_mud := w_mud.add_player(1, Vector2i(2, 2))
+	w_mud.set_move_dir(1, Vector2i.RIGHT)
+	_run(w_mud, 300)
+
+	assert_int(p_mud.pos.x).is_less(p_ground.pos.x)
+
+
+func test_portal_teleports_player_and_rolling_bomb() -> void:
+	var world := _world()
+	world.board.set_tile(Vector2i(3, 2), SimTile.Type.PORTAL_A)
+	world.board.set_tile(Vector2i(10, 6), SimTile.Type.PORTAL_A)
+	var player := world.add_player(1, Vector2i(2, 2))
+	world.set_move_dir(1, Vector2i.RIGHT)
+	_run(world, 500)
+	assert_int(player.cell.x).is_greater_equal(10)
+	assert_int(player.cell.y).is_equal(6)
+
+	var bomb := _bomb(world, Vector2i(2, 2))
+	world.kick_bomb(bomb, Vector2i.RIGHT)
+	_run(world, 300)
+	assert_int(bomb.cell.x).is_greater_equal(10)
+	assert_int(bomb.cell.y).is_equal(6)
+

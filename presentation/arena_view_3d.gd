@@ -599,6 +599,44 @@ func _make_tile_root(cell: Vector2i, tile: int) -> void:
 			var arrow_plane := _add_plane(_arrow_material(), Vector3(0, 0.025, 0))
 			arrow_plane.rotation.y = -PI * 0.5
 			root.add_child(arrow_plane)
+		SimTile.Type.MUD:
+			var mud_mat := StandardMaterial3D.new()
+			mud_mat.albedo_color = Color("4e342e")
+			mud_mat.roughness = 0.25
+			mud_mat.metallic = 0.08
+			var mud_plane := _add_plane(mud_mat, Vector3(0, 0.025, 0))
+			mud_plane.scale = Vector3(0.94, 1.0, 0.94)
+			root.add_child(mud_plane)
+		SimTile.Type.PORTAL_A, SimTile.Type.PORTAL_B:
+			var pcol := Color("00e5ff") if tile == SimTile.Type.PORTAL_A else Color("e040fb")
+			var ring := MeshInstance3D.new()
+			var torus := TorusMesh.new()
+			torus.inner_radius = 0.26
+			torus.outer_radius = 0.38
+			ring.mesh = torus
+			ring.position = Vector3(0, 0.04, 0)
+			var rmat := StandardMaterial3D.new()
+			rmat.albedo_color = pcol
+			rmat.emission_enabled = true
+			rmat.emission = pcol
+			rmat.emission_energy_multiplier = 1.6
+			ring.material_override = rmat
+			root.add_child(ring)
+			var core := MeshInstance3D.new()
+			var disc := CylinderMesh.new()
+			disc.top_radius = 0.26
+			disc.bottom_radius = 0.26
+			disc.height = 0.015
+			core.mesh = disc
+			core.position = Vector3(0, 0.025, 0)
+			var cmat := StandardMaterial3D.new()
+			cmat.albedo_color = Color(pcol.r, pcol.g, pcol.b, 0.42)
+			cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			cmat.emission_enabled = true
+			cmat.emission = pcol
+			cmat.emission_energy_multiplier = 0.9
+			core.material_override = cmat
+			root.add_child(core)
 
 
 # Mauern verschwinden, neuer Boden entsteht, verschwindende Felder schrumpfen, Löcher sind leer.

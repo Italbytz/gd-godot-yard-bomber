@@ -47,6 +47,7 @@ var move_dir := Vector2i.ZERO
 # Bruchrest in Tausendstel-Pixeln, damit Geschwindigkeit unabhängig von der Tickrate exakt bleibt.
 var move_remainder_milli := 0
 var speed_bonus := 0
+var portal_lock_cell := Vector2i(-99, -99)
 
 
 func speed() -> int:

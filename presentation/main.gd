@@ -851,6 +851,7 @@ func _connect_sounds() -> void:
 	_world.bomb_thrown.connect(func(_b: SimBomb) -> void: sfx.play("throw"))
 	_world.bomb_landed.connect(func(_b: SimBomb) -> void: sfx.play("land"))
 	_world.bomb_trapped.connect(func(_b: SimBomb) -> void: sfx.play("trap"))
+	_world.player_teleported.connect(func(_id: int, _from: Vector2i, _to: Vector2i) -> void: sfx.play("throw", -4.0))
 	_world.sudden_death_started.connect(func() -> void:
 		banner.text = I18n.text("SUDDEN_DEATH") + "!"
 		sfx.play("voice/hurry_up"))
@@ -1407,6 +1408,10 @@ func _sync_clan_arena_picker() -> void:
 			tags.append("Pfeile")
 		if "o" in grid_text:
 			tags.append("Fallen")
+		if "M" in grid_text:
+			tags.append("Schlamm")
+		if "T" in grid_text or "U" in grid_text:
+			tags.append("Portale")
 		if "-" in grid_text:
 			tags.append("Löcher")
 		if mpath != "" and not mpath.begins_with("res://"):
@@ -1448,6 +1453,9 @@ func _get_map_preview_texture(mname: String, grid_text: String) -> Texture2D:
 				"-": col = Color(0.04, 0.05, 0.08)  # Void / Abyss
 				"S": col = Color(0.55, 0.85, 0.98)  # Ice
 				"o": col = Color(0.92, 0.28, 0.28)  # Bomb trap
+				"M": col = Color(0.43, 0.30, 0.25)  # Mud
+				"T": col = Color(0.00, 0.90, 1.00)  # Portal A
+				"U": col = Color(0.88, 0.25, 0.98)  # Portal B
 				"R": col = Color(0.68, 0.45, 0.88)  # Random
 				"<", ">", "^", "v": col = Color(0.32, 0.68, 0.86)  # Conveyor
 				"0": col = Color(0.92, 0.25, 0.25)

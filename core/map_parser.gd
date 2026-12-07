@@ -11,6 +11,9 @@ const CHAR_TILES := {
 	"^": SimTile.Type.ARROW_UP,
 	"v": SimTile.Type.ARROW_DOWN,
 	"o": SimTile.Type.TRAP,
+	"M": SimTile.Type.MUD,
+	"T": SimTile.Type.PORTAL_A,
+	"U": SimTile.Type.PORTAL_B,
 	"-": SimTile.Type.NONE,
 }
 
