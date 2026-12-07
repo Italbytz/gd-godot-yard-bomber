@@ -978,31 +978,31 @@ func _sync_hud_player_statuses() -> void:
 		if p.can_pierce:
 			txt += "  🗡️"
 		if p.can_line_bomb:
-			txt += "  ⋯"
+			txt += "  🧨"
 		if p.has_shield:
 			txt += "  🛡️"
 		var col := Color(0.84, 0.90, 0.98, 0.92)
 		match p.disease:
 			SimExtra.Type.OVERDRIVE:
-				txt += "  ☣️RASEN"
+				txt += "  ☣️⚡RASEN"
 				col = Color(1.0, 0.45, 0.38, 0.98)
 			SimExtra.Type.REVERSE:
-				txt += "  ☣️VERKEHRT"
+				txt += "  ☣️🔀VERKEHRT"
 				col = Color(1.0, 0.45, 0.38, 0.98)
 			SimExtra.Type.AUTOBOMB:
-				txt += "  ☣️DAUERBOMBE"
+				txt += "  ☣️💣DAUERBOMBE"
 				col = Color(1.0, 0.45, 0.38, 0.98)
 			SimExtra.Type.SLOW:
-				txt += "  ☣️SCHLEICH"
+				txt += "  ☣️🐌SCHLEICH"
 				col = Color(1.0, 0.45, 0.38, 0.98)
 			SimExtra.Type.NO_BOMB:
-				txt += "  ☣️LADEHEMM"
+				txt += "  ☣️🚫LADEHEMM"
 				col = Color(1.0, 0.45, 0.38, 0.98)
 			SimExtra.Type.SHORT_FUSE:
-				txt += "  ☣️KURZ-LUNTE"
+				txt += "  ☣️⏱️KURZ-LUNTE"
 				col = Color(1.0, 0.45, 0.38, 0.98)
 			SimExtra.Type.WEAK_FLAME:
-				txt += "  ☣️MINIFLAMME"
+				txt += "  ☣️🕯️MINIFLAMME"
 				col = Color(1.0, 0.45, 0.38, 0.98)
 		_hud_bar.set_status(hi, txt, col)
 
@@ -1716,16 +1716,16 @@ const EXTRA_TOGGLE_ITEMS := [
 	[SimExtra.Type.KICK, "🥾 KICK"],
 	[SimExtra.Type.GLOVE, "🧤 HANDSCHUH"],
 	[SimExtra.Type.PIERCE_BOMB, "🗡️ DURCHSCHLAG"],
-	[SimExtra.Type.LINE_BOMB, "⋯ BOMBENREIHE"],
-	[SimExtra.Type.FULL_FIRE, "🔥 MAX FLAMME"],
+	[SimExtra.Type.LINE_BOMB, "🧨 BOMBENREIHE"],
+	[SimExtra.Type.FULL_FIRE, "👑 MAX FLAMME"],
 	[SimExtra.Type.SHIELD, "🛡️ SCHUTZSCHILD"],
-	[SimExtra.Type.OVERDRIVE, "☣️ RASEN"],
-	[SimExtra.Type.REVERSE, "☣️ VERKEHRT"],
-	[SimExtra.Type.AUTOBOMB, "☣️ DAUERBOMBE"],
-	[SimExtra.Type.SLOW, "☣️ SCHLEICHEN"],
-	[SimExtra.Type.NO_BOMB, "☣️ LADEHEMMUNG"],
-	[SimExtra.Type.SHORT_FUSE, "☣️ KURZE LUNTE"],
-	[SimExtra.Type.WEAK_FLAME, "☣️ MINIFLAMME"],
+	[SimExtra.Type.OVERDRIVE, "☣️⚡ RASEN"],
+	[SimExtra.Type.REVERSE, "☣️🔀 VERKEHRT"],
+	[SimExtra.Type.AUTOBOMB, "☣️💣 DAUERBOMBE"],
+	[SimExtra.Type.SLOW, "☣️🐌 SCHLEICHEN"],
+	[SimExtra.Type.NO_BOMB, "☣️🚫 LADEHEMMUNG"],
+	[SimExtra.Type.SHORT_FUSE, "☣️⏱️ KURZE LUNTE"],
+	[SimExtra.Type.WEAK_FLAME, "☣️🕯️ MINIFLAMME"],
 ]
 
 
