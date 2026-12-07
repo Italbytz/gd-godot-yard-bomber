@@ -713,6 +713,10 @@ func _continue_after_scoreboard() -> void:
 # Neues Match mit den Menüeinstellungen; die Karten laufen nach der Kartenauswahl (zufällig oder der Reihe nach),
 # nach jeder Runde folgt die nächste.
 func _start_match() -> void:
+	if _menu == null or not _menu.config.is_startable():
+		sfx.play("ui_back")
+		_refresh_couch_shell()
+		return
 	if _shell:
 		_shell.visible = false
 	if _pause_overlay:
@@ -1582,7 +1586,14 @@ func _refresh_couch_shell() -> void:
 				ctrl.visible = false
 	if _pause_theme_btn:
 		_pause_theme_btn.text = "ARENA-THEME: %s" % _menu.config.arena_theme_label().to_upper()
-	_shell.set_summary("%d Mensch(en) + %d KI-Bot(s)   •   Punkte: %d   •   %d s" % [humans, bots, _menu.config.points_to_win, _menu.config.round_time_s])
+	var startable := _menu.config.is_startable()
+	if _shell._start_btn:
+		_shell._start_btn.disabled = not startable
+		_shell._start_btn.tooltip_text = "" if startable else "Mindestens 2 gegnerische Parteien benötigt."
+	if startable:
+		_shell.set_summary("%d Mensch(en) + %d KI-Bot(s)   •   Punkte: %d   •   %d s" % [humans, bots, _menu.config.points_to_win, _menu.config.round_time_s])
+	else:
+		_shell.set_summary("⚠️ MINDESTENS 2 GEGNERISCHE PARTEIEN NÖTIG   •   %d Mensch(en) + %d KI-Bot(s)" % [humans, bots])
 
 
 func _build_fast_forward_ui() -> void:
