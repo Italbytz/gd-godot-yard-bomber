@@ -10,6 +10,7 @@ const TRAP_SCENE := preload("res://assets/models/mini-dungeon/trap.glb")
 const BOX_SCENE := preload("res://assets/models/mini-dungeon/barrel.glb")
 const BOMB_SCENE := preload("res://assets/models/custom_bomb.glb")
 const FLOOR_SCENE := preload("res://assets/models/mini-dungeon/floor.glb")
+const PORTAL_VORTEX_SHADER := preload("res://assets/shaders/portal_vortex.gdshader")
 const PLAYER_COLORS: Array[Color] = [
 	Color("e8504a"), Color("4a90e8"), Color("5bc45b"), Color("e8c84a"),
 	Color("b06ae0"), Color("e88a4a"), Color("4ac8c8"), Color("d0d0d0"),
@@ -622,18 +623,14 @@ func _make_tile_root(cell: Vector2i, tile: int) -> void:
 			ring.material_override = rmat
 			root.add_child(ring)
 			var core := MeshInstance3D.new()
-			var disc := CylinderMesh.new()
-			disc.top_radius = 0.26
-			disc.bottom_radius = 0.26
-			disc.height = 0.015
+			var disc := PlaneMesh.new()
+			disc.size = Vector2(0.56, 0.56)
 			core.mesh = disc
-			core.position = Vector3(0, 0.025, 0)
-			var cmat := StandardMaterial3D.new()
-			cmat.albedo_color = Color(pcol.r, pcol.g, pcol.b, 0.42)
-			cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			cmat.emission_enabled = true
-			cmat.emission = pcol
-			cmat.emission_energy_multiplier = 0.9
+			core.position = Vector3(0, 0.032, 0)
+			var cmat := ShaderMaterial.new()
+			cmat.shader = PORTAL_VORTEX_SHADER
+			cmat.set_shader_parameter("u_color", pcol)
+			cmat.set_shader_parameter("u_phase_offset", 0.0 if tile == SimTile.Type.PORTAL_A else 2.1)
 			core.material_override = cmat
 			root.add_child(core)
 
