@@ -12,6 +12,7 @@ const BOMB_SCENE := preload("res://assets/models/custom_bomb.glb")
 const FLOOR_SCENE := preload("res://assets/models/mini-dungeon/floor.glb")
 const PORTAL_VORTEX_SHADER := preload("res://assets/shaders/portal_vortex.gdshader")
 const SHOCKWAVE_SHADER := preload("res://assets/shaders/explosion_shockwave.gdshader")
+const NEBULA_BACKDROP_SHADER := preload("res://assets/shaders/nebula_backdrop.gdshader")
 const PLAYER_COLORS: Array[Color] = [
 	Color("e8504a"), Color("4a90e8"), Color("5bc45b"), Color("e8c84a"),
 	Color("b06ae0"), Color("e88a4a"), Color("4ac8c8"), Color("d0d0d0"),
@@ -1236,9 +1237,15 @@ func _apply_theme_to_environment() -> void:
 			_env.ambient_light_energy = 0.22
 			_env.glow_intensity = 0.35
 			_env.glow_bloom = 0.08
+			if _backdrop != null:
+				var neb_mat := ShaderMaterial.new()
+				neb_mat.shader = NEBULA_BACKDROP_SHADER
+				_backdrop.material_override = neb_mat
 			if _backdrop_mat != null:
 				_backdrop_mat.albedo_color = Color(0.04, 0.05, 0.08)
 		return
+	if _backdrop != null:
+		_backdrop.material_override = null
 	if _light != null:
 		_light.light_color = t["light_color"]
 		_light.light_energy = float(t["light_energy"])
