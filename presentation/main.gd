@@ -293,6 +293,8 @@ func _game_music_for_theme(theme_id: String) -> AudioStream:
 func _play_music(stream: AudioStream, volume_db := -8.0) -> void:
 	if stream == null or _bgm.stream == stream:
 		return
+	if DisplayServer.get_name() == "headless":
+		return  # keine Musik in Tests/CI -> keine offenen Playbacks beim Beenden
 	_bgm.stream = stream
 	_bgm.volume_db = volume_db
 	_bgm.play()
@@ -350,7 +352,7 @@ func _on_touch_pause() -> void:
 
 func _quit_game() -> void:
 	_menu.config.save_to(SETTINGS_PATH)
-	get_tree().quit()
+	ArcadeDefaults.quit_cleanly(get_tree())
 
 
 func _notification(what: int) -> void:
