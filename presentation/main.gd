@@ -124,7 +124,13 @@ var _vignette: TextureRect
 
 
 func _ready() -> void:
-	add_child(ArcadeLogoIntro.new())
+	var has_qa_shot := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			has_qa_shot = true
+			break
+	if not has_qa_shot:
+		add_child(ArcadeLogoIntro.new())
 	_setup_audio()
 	add_child(_bgm)
 	var custom_menu := "res://assets/audio/music/music_menu_custom.ogg"
@@ -188,6 +194,42 @@ func _ready() -> void:
 		view3d.set_theme(_menu.config.arena_theme)
 		view3d.set_blackout(_menu.config.blackout_mode)
 	_open_menu()
+	_handle_qa_cli_args()
+
+
+func _handle_qa_cli_args() -> void:
+	var shot_path := ""
+	var map_name := ""
+	var theme_arg := ""
+	var wait_sec := 1.2
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot="):
+			shot_path = arg.substr(7)
+		elif arg.begins_with("--map="):
+			map_name = arg.substr(6)
+		elif arg.begins_with("--theme="):
+			theme_arg = arg.substr(8)
+		elif arg.begins_with("--wait="):
+			wait_sec = maxf(0.1, float(arg.substr(7)))
+	if shot_path.is_empty():
+		return
+	if not map_name.is_empty() and _catalog and _catalog.names.has(map_name):
+		_menu.config.map_pool = [map_name]
+	if not theme_arg.is_empty():
+		_menu.config.arena_theme = theme_arg
+		if view3d:
+			view3d.set_theme(theme_arg)
+	if not _menu.config.is_startable():
+		_menu.config.slots[0] = GameConfig.Controller.AI
+		_menu.config.slots[1] = GameConfig.Controller.AI
+	_start_match()
+	await get_tree().create_timer(wait_sec).timeout
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null:
+		var err := img.save_png(shot_path)
+		print("[QA] Saved screenshot to %s (err=%d)" % [shot_path, err])
+	get_tree().quit(0)
 
 
 # Bündelt die mitgelieferten, den konfigurierten externen und den benutzerdefinierten Kartenordner.
