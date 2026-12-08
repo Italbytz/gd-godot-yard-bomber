@@ -11,6 +11,7 @@ const BOX_SCENE := preload("res://assets/models/mini-dungeon/barrel.glb")
 const BOMB_SCENE := preload("res://assets/models/custom_bomb.glb")
 const FLOOR_SCENE := preload("res://assets/models/mini-dungeon/floor.glb")
 const PORTAL_VORTEX_SHADER := preload("res://assets/shaders/portal_vortex.gdshader")
+const SHOCKWAVE_SHADER := preload("res://assets/shaders/explosion_shockwave.gdshader")
 const PLAYER_COLORS: Array[Color] = [
 	Color("e8504a"), Color("4a90e8"), Color("5bc45b"), Color("e8c84a"),
 	Color("b06ae0"), Color("e88a4a"), Color("4ac8c8"), Color("d0d0d0"),
@@ -329,6 +330,7 @@ func _connect_effects() -> void:
 	world.bomb_exploded.connect(func(_b: SimBomb, e: SimExplosion) -> void:
 		var listener := _nearest_player_cell(e.origin)
 		_effects.explosion(e.cells, e.origin, listener)
+		_spawn_shockwave(e.origin, e.cells.size())
 		for cell in e.cells:
 			_add_scorch_mark(cell)
 	)
@@ -949,6 +951,28 @@ func _fit_model(model: Node3D, size: float) -> void:
 	var k := size / box.get_longest_axis_size()
 	model.scale = Vector3.ONE * k
 	model.position = -box.get_center() * k
+
+
+func _spawn_shockwave(origin: Vector2i, cell_count: int) -> void:
+	if not is_inside_tree():
+		return
+	var wave := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	var diam := clampf(2.4 + float(cell_count) * 0.25, 2.8, 7.0)
+	plane.size = Vector2(diam, diam)
+	wave.mesh = plane
+	wave.position = Vector3(origin.x + 0.5, 0.045, origin.y + 0.5)
+	var mat := ShaderMaterial.new()
+	mat.shader = SHOCKWAVE_SHADER
+	mat.set_shader_parameter("u_progress", 0.0)
+	wave.material_override = mat
+	add_child(wave)
+	var tw := create_tween()
+	tw.tween_method(func(v: float) -> void:
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("u_progress", v)
+	, 0.0, 1.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(wave.queue_free)
 
 
 func _sync_flames() -> void:
