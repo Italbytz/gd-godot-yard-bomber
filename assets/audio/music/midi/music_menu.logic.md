@@ -1,4 +1,4 @@
-# Logic Pro Instrumentenzuordnung: `music_menu_custom.mid`
+# Logic Pro Instrumentenzuordnung: `music_menu.mid`
 
 | MIDI-Spur | Empfohlener Logic-Pro-Patch (verifiziert) | Alternative | Hinweis |
 |---|---|---|---|

@@ -1,4 +1,4 @@
-# Logic Pro Instrumentenzuordnung: `music_kingston_yard.mid`
+# Logic Pro Instrumentenzuordnung: `music_negril.mid`
 
 | MIDI-Spur | Empfohlener Logic-Pro-Patch (verifiziert) | Alternative | Hinweis |
 |---|---|---|---|

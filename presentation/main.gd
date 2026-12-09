@@ -115,10 +115,10 @@ var _hurry_music: AudioStream
 var _blackout_music: AudioStream
 var _round_blackout := false
 const THEME_MUSIC_PATHS := {
-	"classic": "res://assets/audio/music/music_classic.ogg",
-	"kingston_yard": "res://assets/audio/music/music_kingston_yard.ogg",
-	"soundsystem_yard": "res://assets/audio/music/music_soundsystem_yard.ogg",
-	"cyber_neon": "res://assets/audio/music/music_cyber_neon.ogg",
+	"classic": "res://assets/audio/music/music_standard.ogg",
+	"kingston_yard": "res://assets/audio/music/music_negril.ogg",
+	"soundsystem_yard": "res://assets/audio/music/music_kingston.ogg",
+	"cyber_neon": "res://assets/audio/music/music_shibuya.ogg",
 }
 var _vignette: TextureRect
 
@@ -133,8 +133,8 @@ func _ready() -> void:
 		add_child(ArcadeLogoIntro.new())
 	_setup_audio()
 	add_child(_bgm)
-	_menu_music = _load_looping_stream("res://assets/audio/music/music_menu_custom.ogg")
-	_game_music = _load_looping_stream("res://assets/audio/music/music_game_custom.ogg")
+	_menu_music = _load_looping_stream("res://assets/audio/music/music_menu.ogg")
+	_game_music = _load_looping_stream("res://assets/audio/music/music_standard.ogg")
 	for tid in THEME_MUSIC_PATHS.keys():
 		var t_mpath := str(THEME_MUSIC_PATHS[tid])
 		if ResourceLoader.exists(t_mpath):

@@ -1,4 +1,4 @@
-# Logic Pro Instrumentenzuordnung: `music_cyber_neon.mid`
+# Logic Pro Instrumentenzuordnung: `music_shibuya.mid`
 
 | MIDI-Spur | Empfohlener Logic-Pro-Patch (verifiziert) | Alternative | Hinweis |
 |---|---|---|---|

@@ -79,7 +79,7 @@ def generate_clanbomber_music() -> None:
                 if s in (4, 12):
                     _add_note(ev_m, 9, 38, 102, st, s16 * 2)
                 _add_note(ev_m, 9, 37 if s % 4 == 0 else 42, 84 if s % 2 == 0 else 60, st, s16 // 2)
-    _render_midi_loop("music_menu_custom", 116, 4, ev_m, sf2, tpq)
+    _render_midi_loop("music_menu", 116, 4, ev_m, sf2, tpq)
 
     # 2. Match Theme: "Detonation Protocol" — Dramatic Bomb-Battle Action (138 BPM, 8 bars, E minor)
     ev_g = [
@@ -116,7 +116,7 @@ def generate_clanbomber_music() -> None:
             for s, idx, d in g_lead:
                 oct_up = 24 if (bi % 2 == 1 and s >= 8) else 12
                 _add_note(ev_g, 0, chd[idx] + oct_up, 102, t0 + s * s16, d * s16 - 15)
-    _render_midi_loop("music_game_custom", 138, 8, ev_g, sf2, tpq)
+    _render_midi_loop("music_standard", 138, 8, ev_g, sf2, tpq)
 
     # 3. Hurry-Up Theme: "Critical Fuse" (154 BPM, 4 bars, D minor escalating)
     bpm = 154
