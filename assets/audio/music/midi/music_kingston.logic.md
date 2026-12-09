@@ -6,6 +6,6 @@
 | `drums_snare` | `Drums & Percussion -> Electronic Drums -> Tight Trap` | `Drums & Percussion -> Electronic Drums -> Analog Architecture` | Knackige Dembow-Snare |
 | `drums_hats` | `Drums & Percussion -> Electronic Drums -> 808 Flex` | `Drums & Percussion -> Electronic Drums -> Tight Trap` | |
 | `drums_fx` | `Drums & Percussion -> Electronic Drums -> Big Bang` | `Drums & Percussion -> Acoustic Drums -> Smash` | |
-| `ch01_gm062` | `Synthesizer -> Lead -> Trap Alert Synth` | `Synthesizer -> Brass -> Bright Synth Brass` | Aggressiver Dancehall-Hook |
+| `ch01_gm062` | `Synthesizer -> Brass -> Grungy Horn Hits` | `Synthesizer -> Lead -> Tight Punchy Lead` | Trockene, rohe Dancehall-Horn-Hits |
 | `ch02_gm038` | `Synthesizer -> Bass -> Super Sub 808 Bass` | `Synthesizer -> Bass -> Chrome 808 Bass` | Sub-Bass mit Punch |
 | `ch03_gm016` | `Synthesizer -> Plucked -> Trap Clunk` | `Synthesizer -> Bass -> Heavy Punch Stab` | Ersetzt die zu weiche Jazz-Orgel |
