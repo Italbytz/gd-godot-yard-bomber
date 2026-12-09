@@ -133,10 +133,8 @@ func _ready() -> void:
 		add_child(ArcadeLogoIntro.new())
 	_setup_audio()
 	add_child(_bgm)
-	var custom_menu := "res://assets/audio/music/music_menu_custom.ogg"
-	var custom_game := "res://assets/audio/music/music_game_custom.ogg"
-	_menu_music = _load_looping_stream(custom_menu if ResourceLoader.exists(custom_menu) else "res://assets/audio/music/music_menu.ogg")
-	_game_music = _load_looping_stream(custom_game if ResourceLoader.exists(custom_game) else "res://assets/audio/music/music_game.ogg")
+	_menu_music = _load_looping_stream("res://assets/audio/music/music_menu_custom.ogg")
+	_game_music = _load_looping_stream("res://assets/audio/music/music_game_custom.ogg")
 	for tid in THEME_MUSIC_PATHS.keys():
 		var t_mpath := str(THEME_MUSIC_PATHS[tid])
 		if ResourceLoader.exists(t_mpath):
