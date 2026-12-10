@@ -16,6 +16,8 @@
 ### 1.1 High Concept
 *ClanBomber: Godot Edition* ist ein rasantes 2.5D-Top-Down-Partyspiel für bis zu 8 lokale menschliche und/oder KI-gesteuerte Spieler. Auf einem festen 17×13 Kachelraster platzieren die Spieler Bomben, sprengen Blöcke frei, sammeln Power-Ups und versuchen, alle Rivalen von der Bildfläche zu tilgen, bevor der berüchtigte „Observer“ im Sudden Death das Spielfeld vernichtet. Das Spiel kombiniert die mathematisch exakte 2D-Simulationslogik des Originals mit moderner 2.5D-Präsentation (Forward+ Renderer, $70^\circ$ Top-Down-Kamera, dynamisches Licht für brennende Lunten und physikalisch zersplitternde 3D-Kisten).
 
+Der erste Release begrenzt die Lobby auf vier Spieler. Acht lokale Spieler bleiben das weiterführende Designziel.
+
 ### 1.2 Säulen des Gameplays
 1. **Snappy & Präzise:** Flüssige, kontinuierliche Bewegung mit dynamischem **Corner-Sliding** (automatisches Hineingleiten in Gassen an Wandecken).
 2. **Kettenreaktionen & Taktik:** Strategisches Legen, Kicken und Werfen von Bomben mit millimetergenau getakteten Kettenexplosionen.

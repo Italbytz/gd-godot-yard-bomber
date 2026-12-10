@@ -73,12 +73,78 @@ func test_collects_a_nearby_extra() -> void:
 	assert_int(player.power).is_equal(SimConstants.START_POWER + 1)
 
 
-func test_ignores_diseases() -> void:
+func test_avoids_all_disease_pickups() -> void:
+	for disease: int in SimExtra.ALL_DISEASES:
+		var world := SimWorld.new(_board())
+		var player := world.add_player(1, Vector2i(1, 1))
+		var disease_cell := Vector2i(3, 1)
+		world.extras[disease_cell] = disease
+		_run(world, [SimAI.new(1)], 3000)
+		assert_bool(player.is_diseased()).is_false()
+		assert_bool(world.extras.has(disease_cell)).is_true()
+
+
+func test_danger_forecast_accounts_for_piercing_bombs() -> void:
 	var world := SimWorld.new(_board())
-	var player := world.add_player(1, Vector2i(1, 1))
-	world.extras[Vector2i(3, 1)] = SimExtra.Type.REVERSE
-	_run(world, [SimAI.new(1)], 3000)
-	assert_bool(player.is_diseased()).is_false()
+	world.board.set_tile(Vector2i(2, 1), SimTile.Type.BOX)
+	var bomb := SimBomb.new()
+	bomb.cell = Vector2i(1, 1)
+	bomb.power = 3
+	bomb.pierce = true
+	world.bombs.append(bomb)
+	var danger := SimAI.new(1).danger_cells(world)
+	assert_bool(danger.has(Vector2i(3, 1))).is_true()
+
+
+func test_uses_line_bomb_when_useful_and_escape_is_clear() -> void:
+	var board := _board()
+	board.set_tile(Vector2i(6, 1), SimTile.Type.BOX)
+	var world := SimWorld.new(board)
+	var player := world.add_player(1, Vector2i(3, 1))
+	player.can_line_bomb = true
+	player.max_bombs = 3
+	player.facing = Vector2i.RIGHT
+	var ai := SimAI.new(1)
+
+	ai.update(world, 10)
+
+	assert_int(world.bombs.size()).is_equal(3)
+	_run(world, [ai], 4000)
+	assert_bool(player.alive).is_true()
+	assert_int(world.board.get_tile(Vector2i(6, 1))).is_equal(SimTile.Type.GROUND)
+
+
+func test_does_not_use_line_bomb_without_a_safe_retreat() -> void:
+	var board := _board()
+	board.set_tile(Vector2i(4, 1), SimTile.Type.BOX)
+	board.set_tile(Vector2i(2, 1), SimTile.Type.WALL)
+	board.set_tile(Vector2i(3, 2), SimTile.Type.WALL)
+	var world := SimWorld.new(board)
+	var player := world.add_player(1, Vector2i(3, 1))
+	player.can_line_bomb = true
+	player.max_bombs = 3
+	player.facing = Vector2i.RIGHT
+	var ai := SimAI.new(1)
+
+	ai.update(world, 10)
+
+	assert_int(world.bombs.size()).is_equal(0)
+
+
+func test_does_not_use_line_bomb_while_reverse_sick() -> void:
+	var board := _board()
+	board.set_tile(Vector2i(6, 1), SimTile.Type.BOX)
+	var world := SimWorld.new(board)
+	var player := world.add_player(1, Vector2i(3, 1))
+	player.can_line_bomb = true
+	player.max_bombs = 3
+	player.facing = Vector2i.RIGHT
+	player.disease = SimExtra.Type.REVERSE
+	player.disease_ms = 5000
+
+	SimAI.new(1).update(world, 10)
+
+	assert_int(world.bombs.size()).is_equal(0)
 
 
 func test_walks_to_a_box_and_bombs_it() -> void:

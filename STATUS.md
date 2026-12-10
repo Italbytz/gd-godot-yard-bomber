@@ -1,8 +1,8 @@
 # Projektstatus und nächste Schritte
 
-Stand: 2026-10-24 (verifiziert). Dieses Dokument ist der Wiedereinstieg: Was ist fertig, was wurde entschieden, was kommt als Nächstes.
+Stand: 2026-12-10. Dieses Dokument ist der Wiedereinstieg: Was ist fertig, was wurde entschieden, was kommt als Nächstes.
 
-Letzte Prüfung: 189 Tests grün (175 Kern, 14 Präsentation), Smoke-Test ohne Laufzeitfehler.
+Release-Umfang der Lobby: vier Spieler. Die interne Konfiguration und das Designziel bleiben auf bis zu acht Spieler ausgelegt.
 
 ## Ziel
 
@@ -18,11 +18,11 @@ Moderne Godot-4-Neuauflage des nicht mehr gepflegten C++-Spiels *ClanBomber* als
 
 ## Entwicklung
 
-Toolchain: Godot 4.7.2, GdUnit4 v6.2.2 (in `addons/`).
+Toolchain: Godot 4.7.2, GdUnit4 v6.2.2 (in `addons/`). Die aktuelle Testausführung ist über den untenstehenden Befehl und den CI-Workflow reproduzierbar; eine feste Testzahl wird nicht dokumentiert.
 
 ```sh
 GODOT_BIN=$(which godot) addons/gdUnit4/runtest.sh -a test       # Tests (auch in CI: .github/workflows/test.yml)
-godot --headless --editor --quit --path .                         # nach neuen class_name-Dateien / Assets (Import)
+godot --headless --editor --quit --path .                         # beim Erststart und nach neuen class_name-Dateien / Assets (Import)
 timeout 40 godot --headless --path . --quit-after 60 2>&1 | grep -i error   # Smoke-Test
 godot --path . --write-movie /tmp/s.png --quit-after 40           # Screenshot -> /tmp/s0000NNNN.png
 ```
@@ -33,7 +33,7 @@ Hinweise:
 
 ## Fertig
 
-Simulationskern & Spielsysteme (182 Tests grün: 175 Kern, 7 Präsentation):
+Simulationskern & Spielsysteme:
 
 | Slice | Inhalt |
 |---|---|
@@ -42,18 +42,18 @@ Simulationskern & Spielsysteme (182 Tests grün: 175 Kern, 7 Präsentation):
 | 3 | Extras und Krankheiten (Overdrive, Reverse, Autobomb, Ansteckung) |
 | 4 | Kick und Glove (Wurf über 4 Zellen) |
 | 5 | Ice, Arrow, Trap |
-| 6 | Sudden Death (Observer, Löcher, Sturz), Testsuite `sim_sudden_death_test.gd`, 98 Tests grün |
-| 7 | Rundenverwaltung (`SimMatch`: Punkte, Kills, Matchsieg bei 5 Punkten), Scoreboard-Overlay, Kartenwechsel nach jeder Runde, 111 Tests grün |
-| 8 | Einfache AI (`SimAI`, im Menü je Platz wählbar), 122 Tests grün |
-| 9 | Startmenü (`GameMenu`, `GameConfig`): 2-4 Spieler mit Tastatur 1/2, Gamepad 1-4 oder AI, Karte oder Zufall, Punkte zum Sieg; 129 Tests grün |
-| 10 | Match-System & Menü-Erweiterungen (damals 169 Tests grün):<br>- **Kartenfilter:** Nur Karten im Menü anbieten/durchschalten, die genügend Startplätze für aktive Spieler haben (`MapCatalog`).<br>- **Kartenauswahl (Turnier):** Submenü im Stil des Originals (Liste mit Häkchen, Kartenvorschau, Leertaste = an/aus, A = alle, S = nur diese); Reihenfolge zufällig oder der Reihe nach, nach jeder Runde folgt die nächste Karte (`MapRotation`). N bleibt nur als Debug-Taste.<br>- **Team-Modus:** 4 Teams (Blood, Gold, Water, Leaf), Team-Farbringe, Teampunkte-Durchschnitt und Siegesbedingung `team_points >= team_size * points_to_win` wie im Original.<br>- **Spielernamen:** Submenü zur Vergabe eigener Spielernamen (max. 12 Zeichen), Anzeige in HUD, Bannern und Siegerbildschirm.<br>- **Konfigurierbare Sudden Death Zeit:** Im Menü einstellbar von 15 s bis 300 s (Standard 90 s).<br>- **Match-Sieger-Bildschirm:** Feierlicher Sieger-Banner bei Match-Ende mit Auswahl "Neues Match" oder "Zurück zum Menü".<br>- **Spiel beenden:** Menüpunkt "Beenden" (`get_tree().quit()`). |
-| 11 | 8-Spieler-Ausbau, externe Karten, Intro & Hurry-Up (177 Tests grün):<br>- **8 Spielerplätze:** Menü, `GameConfig` und HUD unterstützen Plätze 1–8 mit Gamepads 1–8; Settings älterer Versionen werden migriert. Spieler 7/8 nutzen die Modelle 1/2 mit farbiger Überlagerung.<br>- **Zufällige Startpositionen:** `random_positions` verteilt die Startfelder deterministisch unter den aktiven Spielern; im Menü umschaltbar.<br>- **Externe Karten:** Zusätzlich zu `res://maps` werden `CLANBOMBER_MAPS_DIR`, der im Menü konfigurierte Ordner und `user://maps` geladen; bei Namenskonflikten gewinnt der erste Ordner.<br>- **Intro-Flug & Hurry-Up:** Spieler fliegen vor Rundenstart zur Startposition, die Steuerung ist bis zur Landung gesperrt; bei ≤20 s Restzeit blinkt „HURRY UP!“ mit Signalton, danach folgt Sudden Death.<br>- **Rundenende:** Wartet zusätzlich auf fliegende Bomben.<br>- **CI:** Neuer GitHub-Actions-Workflow führt die GdUnit4-Suite aus.<br> |
-| 12 | Juiciness-Ausbau, freigestellte Sprites, Hilfemenü & Testrelease v0.1.0 (189 Tests grün):<br>- **Juiciness (Pakete 1–3):** Distanzabhängiger Screen-Shake mit Barrierefreiheits-Stufen (0%, 50%, 100%), Hitstop, Gamepad-Vibration, Bomben-Squash beim Legen, Lauf-Bobbing, 720°-Todesspin, Sieger-Slowmo mit Konfetti, Ruß-Brandflecken auf Kacheln, 10s-Countdown-Spannungsvignette, Box-Holzsplitter mit Staub, Fallenschockwellen und Eisglitzern.<br>- **Freigestellte Billboard-Sprites:** Sämtliche 8 Extras und Krankheiten auf markante, freigestellte 2D-Silhouetten ohne Münzrahmen und ohne geschützte Marken umgestellt.<br>- **Hilfemenü:** Zweiteiliges Hilfemenü mit Steuerung/Kurzbefehlen auf Seite 1 und bebilderten Pickup-/Disease-Erklärungen auf Seite 2.<br>- **Kanonischer Kartenordner:** Automatisches Anlegen und Vorbefüllen von `Documents/ClanBomber/maps` samt README beim Erststart.<br> |
+| 6 | Sudden Death (Observer, Löcher, Sturz), Testsuite `sim_sudden_death_test.gd` |
+| 7 | Rundenverwaltung (`SimMatch`: Punkte, Kills, Matchsieg bei 5 Punkten), Scoreboard-Overlay, Kartenwechsel nach jeder Runde |
+| 8 | Einfache AI (`SimAI`, im Menü je Platz wählbar) |
+| 9 | Startmenü (`GameMenu`, `GameConfig`): 2-4 Spieler mit Tastatur 1/2, Gamepad 1-4 oder AI, Karte oder Zufall, Punkte zum Sieg |
+| 10 | Match-System & Menü-Erweiterungen:<br>- **Kartenfilter:** Nur Karten im Menü anbieten/durchschalten, die genügend Startplätze für aktive Spieler haben (`MapCatalog`).<br>- **Kartenauswahl (Turnier):** Submenü im Stil des Originals (Liste mit Häkchen, Kartenvorschau, Leertaste = an/aus, A = alle, S = nur diese); Reihenfolge zufällig oder der Reihe nach, nach jeder Runde folgt die nächste Karte (`MapRotation`). N bleibt nur als Debug-Taste.<br>- **Team-Modus:** 4 Teams (Blood, Gold, Water, Leaf), Team-Farbringe, Teampunkte-Durchschnitt und Siegesbedingung `team_points >= team_size * points_to_win` wie im Original.<br>- **Spielernamen:** Submenü zur Vergabe eigener Spielernamen (max. 12 Zeichen), Anzeige in HUD, Bannern und Siegerbildschirm.<br>- **Konfigurierbare Sudden Death Zeit:** Im Menü einstellbar von 15 s bis 300 s (Standard 90 s).<br>- **Match-Sieger-Bildschirm:** Feierlicher Sieger-Banner bei Match-Ende mit Auswahl "Neues Match" oder "Zurück zum Menü".<br>- **Spiel beenden:** Menüpunkt "Beenden" (`get_tree().quit()`). |
+| 11 | Ausbau auf acht Spieler im Kern und in `GameConfig`, externe Karten, Intro & Hurry-Up. Die Release-Lobby bietet vier Spieler; Gamepad 1/2 sind dort auswählbar. Spieler 7/8 nutzen die Modelle 1/2 mit farbiger Überlagerung.<br>- **Zufällige Startpositionen:** `random_positions` verteilt die Startfelder deterministisch unter den aktiven Spielern; im Menü umschaltbar.<br>- **Externe Karten:** Zusätzlich zu `res://maps` werden `CLANBOMBER_MAPS_DIR`, der im Menü konfigurierte Ordner und `user://maps` geladen; bei Namenskonflikten gewinnt der erste Ordner.<br>- **Intro-Flug & Hurry-Up:** Spieler fliegen vor Rundenstart zur Startposition, die Steuerung ist bis zur Landung gesperrt; bei ≤20 s Restzeit blinkt „HURRY UP!“ mit Signalton, danach folgt Sudden Death.<br>- **Rundenende:** Wartet zusätzlich auf fliegende Bomben.<br>- **CI:** Neuer GitHub-Actions-Workflow führt die GdUnit4-Suite aus.<br> |
+| 12 | Juiciness-Ausbau, freigestellte Sprites, Hilfemenü & Testrelease v0.1.0:<br>- **Juiciness (Pakete 1–3):** Distanzabhängiger Screen-Shake mit Barrierefreiheits-Stufen (0%, 50%, 100%), Hitstop, Gamepad-Vibration, Bomben-Squash beim Legen, Lauf-Bobbing, 720°-Todesspin, Sieger-Slowmo mit Konfetti, Ruß-Brandflecken auf Kacheln, 10s-Countdown-Spannungsvignette, Box-Holzsplitter mit Staub, Fallenschockwellen und Eisglitzern.<br>- **Freigestellte Billboard-Sprites:** Sämtliche 8 Extras und Krankheiten auf markante, freigestellte 2D-Silhouetten ohne Münzrahmen und ohne geschützte Marken umgestellt.<br>- **Hilfemenü:** Zweiteiliges Hilfemenü mit Steuerung/Kurzbefehlen auf Seite 1 und bebilderten Pickup-/Disease-Erklärungen auf Seite 2.<br>- **Kanonischer Kartenordner:** Automatisches Anlegen und Vorbefüllen von `Documents/ClanBomber/maps` samt README beim Erststart.<br> |
 
 Präsentation:
 - 3D-Ansicht (`presentation/arena_view_3d.gd`) mit Kenney-Modellen, 3D-Partikeln und Skybox. (Der frühere 2D-Platzhaltermodus wurde entfernt.)
 - Grafik (Mischung aus zwei Kenney-Kits, CC0 und PBR-Texturen): Mini Dungeon für Wände (`wall`), Boxen (`barrel`) und Figuren 5/6 (`human`, `orc`); Platformer Kit für Bomben (`bomb`) und Figuren 1–4 (`oozi/oobi/oopi/oodi`). PBR-Texturen für Boden (`tile_floor`), Eis (`tile_ice`), animierte Förderband-Pfeile (`tile_arrow`) und pulsierende Fallenfelder (`tile_trap`).
-- 35 Karten in `maps/` (alle Eigenkarten des Autors).
+- 46 Karten in `maps/` (MIT; Autoren in den Dateiköpfen).
 - App-Icon (`assets/icon.png`, KI-generiert, MIT) und überarbeiteter Extra-Pickup-Sound (Commit 2026-10-23).
 
 ## Entscheidungen
@@ -63,7 +63,7 @@ Präsentation:
 - **Kern ist reine `RefCounted`-Logik** mit ganzzahligen Millisekunden und Pixeln (40 px je Zelle, Raster 17×13), damit er deterministisch und testbar ist.
 - **Kenney `template-wall.glb` ungeeignet** als Vollblock (offene Rückseite, Schadensoptik); ersetzt durch `block-grass`.
 - **Freeze gestrichen:** Im Original Totcode; GDD und Parameterdokument wurden entsprechend bereinigt.
-- **8 Spieler statt 4:** Menü, Steuerungszuordnung und HUD auf acht Plätze erweitert; vorhandene Modelle werden wiederverwendet.
+- **Interner 8-Spieler-Ausbau:** Kern und `GameConfig` unterstützen acht Plätze; die Release-Lobby bleibt auf vier Plätze begrenzt. Vorhandene Modelle werden wiederverwendet.
 - **Externe Karten zur Laufzeit:** Originalkarten bleiben im separaten GPL-Paket und werden über einen konfigurierbaren Pfad, `CLANBOMBER_MAPS_DIR` oder `user://maps` mitgeladen.
 - **Intro-Flug und Hurry-Up:** Beide GDD-Vorgaben sind umgesetzt; der Runden-Timer startet nach der Landung.
 - **i18n:** Deutsch/Englisch über CSV + TranslationServer, Sprachwahl im Menü.
@@ -85,7 +85,7 @@ Präsentation:
 ## Verbleibende GDD-Abweichungen
 
 - **Bomben-Entprellung:** Die im Original/GDD genannte 177-ms-Sperre beim Legen ist nicht implementiert (durch Tasten-Events praktisch entschärft).
-- **Originalkarten:** Das Spiel bringt nur die eigenen 35 Karten mit. Die 33 Originalkarten funktionieren zur Laufzeit über den externen Kartenordner, sind aber nicht gebündelt.
+- **Originalkarten:** Das Spiel bringt nur die eigenen 46 Karten mit. Die 33 Originalkarten funktionieren zur Laufzeit über den externen Kartenordner, sind aber nicht gebündelt.
 
 ## Offene Punkte der Präsentation
 
@@ -93,9 +93,9 @@ Präsentation:
 - Eis, Trap und Pfeile nutzen eigene Texturen (`assets/textures/tiles/tile_ice.png`, `tile_trap.png`, `tile_arrow.png`) mit Emissive-Material; Extras und Flammen sind 3D-Modelle.
 - Blocky Characters und das Dungeon-Kit-Template wurden aus dem Repo entfernt.
 - Extras sind Mini-Dungeon-Modelle (`weapon-sword` Power, `pot` Bomb, `coin` Skateboard, `weapon-spear` Kick, `shield-round` Glove, `potion` für die drei Krankheiten, farblich getönt) plus schwebender Buchstabe; Zuordnung in `EXTRA_MODELS` in `arena_view_3d.gd`. Ungenutzt: `key`, `chest`, `column`, `rocks`.
-- Das Menü kennt 8 Plätze (Aus, Tastatur 1/2, Gamepad 1-8, AI); Standard ist Mensch gegen AI auf `Crossroads.map`.
+- Die Release-Lobby bietet 4 Plätze (Aus, Tastatur 1/2, Gamepad 1/2, AI); Standard ist Mensch gegen AI auf `Crossroads.map`. `GameConfig` hält intern weiterhin acht Platz-Konfigurationen.
 - Steuerung & Hilfe sowie "Spiel beenden" sind direkt ins Startmenü integriert.
-- Retro-Chiptune-Hintergrundmusik (`assets/audio/music/`, CC0) für Menü und Gameplay integriert, Mute-Taste `M`.
+- Eigenkomponierte Retro-Chiptune-Hintergrundmusik (`assets/audio/music/`, MIT) für Menü und Gameplay integriert, Mute-Taste `M`.
 - Feedback zu Ton, Animationen, Kamera, Wackelstärke und Flammen beim Spielen steht noch aus. Das Gamepad wurde vom Nutzer als funktionierend bestätigt.
 
 ## Nächste Schritte (Vorschlag, in dieser Reihenfolge)
@@ -106,7 +106,7 @@ Präsentation:
 4. ~~AI~~ (erledigt, Slice 8 & Upgrade: beachtet Teambildung, Kick-Wegstoßen von Bomben, Handschuh-Wurf, Eisrutsch-Vermeidung von Löchern/Gefahr und proaktive Gegnerannäherung).
 5. ~~Karten-UI & Turnier~~ (erledigt, Slice 10: Filter nach Spielerzahl, Kartenauswahl-Pool mit Rotation).
 6. ~~Menü & Match-System~~ (erledigt, Slice 9 & 10: Spielerzahl, Spielernamen, Teams, Sudden Death Zeit, Beenden, Sieger-Screen).
-7. **Optik & Audio:** Juice-Stufe 1 erledigt (`effects_3d.gd`), CC0-BGM integriert, PBR-Boden/Eis/Pfeil/Fallen-Texturen aktiv, CC0-Voiceover-Announcer für Start ("Go!"), Sudden Death ("Hurry Up!") und Runden-/Match-Gewinn integriert.
+7. **Optik & Audio:** Juice-Stufe 1 erledigt (`effects_3d.gd`), eigenkomponierte BGM (MIT) integriert, PBR-Boden/Eis/Pfeil/Fallen-Texturen aktiv, CC0-Voiceover-Announcer für Start ("Go!"), Sudden Death ("Hurry Up!") und Runden-/Match-Gewinn integriert.
 
 Vorgehen pro Schritt: erst Test schreiben, dann Kern ändern, danach Präsentation, dann README und diese Datei aktualisieren.
 

@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://biwxsyohv305l"
-path="res://.godot/imported/music_menu.ogg-16882435ddc62f2cc2b222bd3ec1dd0c.oggvorbisstr"
+path="res://.godot/imported/music_menu.ogg-790b915b8f6d7d6a25c4473ad7ac468c.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/music_menu.ogg"
-dest_files=["res://.godot/imported/music_menu.ogg-16882435ddc62f2cc2b222bd3ec1dd0c.oggvorbisstr"]
+dest_files=["res://.godot/imported/music_menu.ogg-790b915b8f6d7d6a25c4473ad7ac468c.oggvorbisstr"]
 
 [params]
 

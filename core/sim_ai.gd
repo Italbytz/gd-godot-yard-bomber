@@ -61,6 +61,9 @@ func decide(world: SimWorld, player: SimPlayer) -> Vector2i:
 			if world.is_enemy_in(target, player_id):
 				world.action_bomb(player_id)
 				return Vector2i.ZERO
+	if _should_use_line_bomb(world, player, danger):
+		world.action_special(player_id)
+		return Vector2i.ZERO
 	if _bomb_is_useful(world, player, here) and _has_escape(world, player, here, danger):
 		world.action_bomb(player_id)
 		return Vector2i.ZERO
@@ -105,11 +108,11 @@ func danger_cells(world: SimWorld) -> Dictionary:
 	var fuses: Array = []
 	for bomb in world.bombs:
 		if not bomb.flying:
-			fuses.append([bomb.cell, bomb.power, maxi(bomb.timer_ms, 0)])
+			fuses.append([bomb.cell, bomb.power, maxi(bomb.timer_ms, 0), bomb.pierce])
 	for pass_index in fuses.size():
 		var changed := false
 		for source in fuses:
-			for cell in blast_cells(world, source[0], source[1]):
+			for cell in blast_cells(world, source[0], source[1], source[3]):
 				for other in fuses:
 					if other[0] == cell and other[2] > source[2] + SimConstants.BOMB_CHAIN_DELAY_MS:
 						other[2] = source[2] + SimConstants.BOMB_CHAIN_DELAY_MS
@@ -117,23 +120,29 @@ func danger_cells(world: SimWorld) -> Dictionary:
 		if not changed:
 			break
 	for source in fuses:
-		_merge_blast(world, danger, source[0], source[1], source[2])
+		_merge_blast(world, danger, source[0], source[1], source[2], source[3])
 	return danger
 
 
-static func _merge_blast(world: SimWorld, danger: Dictionary, origin: Vector2i, power: int, fuse_ms: int) -> void:
-	for cell in blast_cells(world, origin, power):
+static func _merge_blast(world: SimWorld, danger: Dictionary, origin: Vector2i, power: int,
+		fuse_ms: int, pierce := false) -> void:
+	for cell in blast_cells(world, origin, power, pierce):
 		danger[cell] = mini(danger.get(cell, fuse_ms), fuse_ms)
 
 
-# Zellen, die eine Bombe mit gegebener Stärke trifft (Ursprung eingeschlossen). Stoppt vor Blockierern.
+# Zellen, die eine Bombe mit gegebener Stärke trifft (Ursprung eingeschlossen); Pierce durchdringt Boxen.
 # Extras zählen konservativ nicht als Hindernis: Wer das Extra aufsammelt, steht danach in der Flamme.
-static func blast_cells(world: SimWorld, origin: Vector2i, power: int) -> Array[Vector2i]:
+static func blast_cells(world: SimWorld, origin: Vector2i, power: int, pierce := false) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = [origin]
 	for dir in DIRECTIONS:
 		for step in range(1, power + 1):
 			var cell := origin + dir * step
-			if not world.board.in_bounds(cell) or world.board.is_blocking(cell):
+			if not world.board.in_bounds(cell):
+				break
+			if world.board.is_blocking(cell):
+				if pierce and SimTile.is_destructible(world.board.get_tile(cell)):
+					cells.append(cell)
+					continue
 				break
 			cells.append(cell)
 	return cells
@@ -232,7 +241,7 @@ func _is_good_extra(world: SimWorld, cell: Vector2i) -> bool:
 	if not world.extras.has(cell):
 		return false
 	var type: int = world.extras[cell]
-	return type != SimExtra.Type.OVERDRIVE and type != SimExtra.Type.REVERSE and type != SimExtra.Type.AUTOBOMB
+	return type not in SimExtra.ALL_DISEASES
 
 
 func _effective_power(player: SimPlayer) -> int:
@@ -263,8 +272,66 @@ func _bomb_is_useful(world: SimWorld, player: SimPlayer, cell: Vector2i) -> bool
 # Der Weg darf durch die neue Flammenzone führen, solange er sie vor der Detonation verlässt.
 func _has_escape(world: SimWorld, player: SimPlayer, cell: Vector2i, danger: Dictionary) -> bool:
 	var combined := danger.duplicate()
-	var fuse_ms := mini(world.bomb_countdown_ms, SimConstants.SHORT_FUSE_MS) if player.disease == SimExtra.Type.SHORT_FUSE else world.bomb_countdown_ms
-	_merge_blast(world, combined, cell, _effective_power(player), fuse_ms)
+	var fuse_ms := _bomb_fuse_ms(world, player)
+	_merge_blast(world, combined, cell, _effective_power(player), fuse_ms, player.can_pierce)
 	var result := _search(world, player, cell, func(c: Vector2i) -> bool: return not combined.has(c),
 		false, combined)
 	return result[1] > 0
+
+
+func _bomb_fuse_ms(world: SimWorld, player: SimPlayer) -> int:
+	var fuse_ms := maxi(1000, int(roundi(world.bomb_countdown_ms * 0.6))) if world.hyper_mode else world.bomb_countdown_ms
+	return mini(fuse_ms, SimConstants.SHORT_FUSE_MS) if player.disease == SimExtra.Type.SHORT_FUSE else fuse_ms
+
+
+func _should_use_line_bomb(world: SimWorld, player: SimPlayer, danger: Dictionary) -> bool:
+	if not player.can_line_bomb or player.facing == Vector2i.ZERO \
+			or player.disease == SimExtra.Type.REVERSE \
+			or not world.bombs.is_empty() or not world.explosions.is_empty():
+		return false
+	var bomb_cells := _line_bomb_cells(world, player)
+	if bomb_cells.size() < 2:
+		return false
+	var useful := false
+	for cell in bomb_cells:
+		if _bomb_is_useful(world, player, cell):
+			useful = true
+			break
+	if not useful:
+		return false
+
+	var combined := danger.duplicate()
+	var blocked := {}
+	var fuse_ms := _bomb_fuse_ms(world, player)
+	for cell in bomb_cells:
+		blocked[cell] = true
+		_merge_blast(world, combined, cell, _effective_power(player), fuse_ms, player.can_pierce)
+	return _has_line_bomb_escape(world, player, combined, blocked)
+
+
+func _line_bomb_cells(world: SimWorld, player: SimPlayer) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var cursor := player.cell
+	for _slot in range(player.max_bombs - player.active_bombs):
+		if not world.board.in_bounds(cursor) or world.board.is_blocking(cursor) \
+				or SimTile.is_hole(world.board.get_tile(cursor)) or world.is_other_player_in(cursor, player_id):
+			break
+		cells.append(cursor)
+		cursor += player.facing
+	return cells
+
+
+func _has_line_bomb_escape(world: SimWorld, player: SimPlayer, danger: Dictionary,
+		blocked: Dictionary) -> bool:
+	var cell_ms := int(SimConstants.CELL_SIZE * 1000.0 / player.speed())
+	var cell := player.cell
+	for distance in range(1, world.board.width + world.board.height):
+		cell -= player.facing
+		if blocked.has(cell) or not _walkable(world, cell, player.cell) \
+				or world.board.get_tile(cell) == SimTile.Type.ICE:
+			return false
+		if not danger.has(cell):
+			return true
+		if (distance + 1) * cell_ms / 2 + SAFETY_MS >= danger[cell]:
+			return false
+	return false
