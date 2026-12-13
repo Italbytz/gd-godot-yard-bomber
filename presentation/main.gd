@@ -579,6 +579,15 @@ func _physics_process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var menu_active := _menu.visible or _scoreboard.visible \
+		or (_shell != null and _shell.visible) \
+		or (_pause_overlay != null and _pause_overlay.visible) \
+		or (_match_over_overlay != null and _match_over_overlay.visible) \
+		or (_series_overlay != null and _series_overlay.visible) \
+		or (_name_modal != null and _name_modal.visible)
+	if menu_active and not ArcadeNav.is_primary_joypad_event(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not event.is_pressed() or event.is_echo():
 		return
 

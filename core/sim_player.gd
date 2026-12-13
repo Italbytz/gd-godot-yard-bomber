@@ -41,6 +41,7 @@ var extra_pierce := 0
 var extra_line_bomb := 0
 var extra_shield := 0
 var extra_remote := 0
+var extra_full_fire := 0
 # Aktive Krankheit (SimExtra.Type.OVERDRIVE/REVERSE/AUTOBOMB) oder NONE.
 var disease: int = SimExtra.Type.NONE
 var disease_ms := 0

@@ -511,9 +511,8 @@ func _apply_extra(player: SimPlayer, type: int) -> void:
 			player.can_line_bomb = true
 			player.extra_line_bomb += 1
 		SimExtra.Type.FULL_FIRE:
-			var gain := maxi(0, SimConstants.MAX_POWER - player.power)
 			player.power = SimConstants.MAX_POWER
-			player.extra_power += gain
+			player.extra_full_fire += 1
 		SimExtra.Type.SHIELD:
 			player.has_shield = true
 			player.extra_shield += 1
@@ -565,7 +564,7 @@ func _drop_collected_extras(player: SimPlayer) -> void:
 		[SimExtra.Type.SKATEBOARD, player.extra_skateboards], [SimExtra.Type.KICK, player.extra_kick],
 		[SimExtra.Type.GLOVE, player.extra_gloves], [SimExtra.Type.PIERCE_BOMB, player.extra_pierce],
 		[SimExtra.Type.LINE_BOMB, player.extra_line_bomb], [SimExtra.Type.SHIELD, player.extra_shield],
-		[SimExtra.Type.REMOTE_CONTROL, player.extra_remote],
+		[SimExtra.Type.REMOTE_CONTROL, player.extra_remote], [SimExtra.Type.FULL_FIRE, player.extra_full_fire],
 	]:
 		for i in pair[1]:
 			_spawn_extra_on_free_cell(pair[0])
@@ -578,6 +577,7 @@ func _drop_collected_extras(player: SimPlayer) -> void:
 	player.extra_line_bomb = 0
 	player.extra_shield = 0
 	player.extra_remote = 0
+	player.extra_full_fire = 0
 
 
 func _spawn_extra_on_free_cell(type: int) -> void:

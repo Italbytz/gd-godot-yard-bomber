@@ -325,6 +325,29 @@ func _rebuild_board() -> void:
 	add_child(_static_root)
 	if world != null:
 		_build_board()
+	_center_camera_on_board()
+
+
+func _center_camera_on_board() -> void:
+	if world == null or _effects.camera == null:
+		return
+	var min_x := world.board.width
+	var max_x := -1
+	var min_y := world.board.height
+	var max_y := -1
+	for y in world.board.height:
+		for x in world.board.width:
+			if world.board.get_tile(Vector2i(x, y)) != SimTile.Type.NONE:
+				min_x = mini(min_x, x)
+				max_x = maxi(max_x, x)
+				min_y = mini(min_y, y)
+				max_y = maxi(max_y, y)
+	var center := Vector3(SimConstants.GRID_WIDTH / 2.0, 0.0, SimConstants.GRID_HEIGHT / 2.0)
+	if max_x >= min_x and max_y >= min_y:
+		center = Vector3((min_x + max_x + 1) * 0.5, 0.0, (min_y + max_y + 1) * 0.5)
+	var pitch := deg_to_rad(78.0)
+	var cam_pos := center + Vector3(0, sin(pitch), cos(pitch)) * 17.5
+	_effects.set_camera_base(cam_pos)
 
 
 func _connect_effects() -> void:
@@ -619,10 +642,10 @@ func _make_tile_root(cell: Vector2i, tile: int) -> void:
 			ring.mesh = torus
 			ring.position = Vector3(0, 0.04, 0)
 			var rmat := StandardMaterial3D.new()
-			rmat.albedo_color = pcol
+			rmat.albedo_color = pcol * (0.35 if _blackout else 1.0)
 			rmat.emission_enabled = true
 			rmat.emission = pcol
-			rmat.emission_energy_multiplier = 1.6
+			rmat.emission_energy_multiplier = 0.12 if _blackout else 1.6
 			ring.material_override = rmat
 			root.add_child(ring)
 			var core := MeshInstance3D.new()
@@ -634,6 +657,7 @@ func _make_tile_root(cell: Vector2i, tile: int) -> void:
 			cmat.shader = PORTAL_VORTEX_SHADER
 			cmat.set_shader_parameter("u_color", pcol)
 			cmat.set_shader_parameter("u_phase_offset", 0.0 if tile == SimTile.Type.PORTAL_A else 2.1)
+			cmat.set_shader_parameter("u_energy", 0.15 if _blackout else 1.0)
 			core.material_override = cmat
 			root.add_child(core)
 
@@ -841,6 +865,10 @@ func _sync_bombs() -> void:
 		var model_node: Node3D = node.get_node("Model")
 		model_node.scale = scale_vec
 		model_node.position = Vector3(0, lift, 0)
+		var is_remote: bool = bomb.remote
+		if node.get_meta("remote", null) != is_remote:
+			node.set_meta("remote", is_remote)
+			_apply_bomb_style(node, is_remote)
 		var grid_pos := _world_pos(Vector2(bomb.pos))
 		node.position = grid_pos
 	for id: int in _bombs.keys():
@@ -1360,13 +1388,14 @@ func _arrow_material() -> StandardMaterial3D:
 	var tex := load("res://assets/textures/tiles/tile_arrow.png") as Texture2D
 	if tex != null:
 		material.albedo_texture = tex
+	material.albedo_color = Color(0.28, 0.30, 0.35, 1.0) if _blackout else Color.WHITE
 	material.roughness = 0.55
 	material.metallic = 0.25
 	material.specular = 0.5
 	material.emission_enabled = true
 	material.emission_texture = tex
 	material.emission = _theme_data()["arrow_emission"]
-	material.emission_energy_multiplier = 0.45 if _blackout else 0.85
+	material.emission_energy_multiplier = 0.05 if _blackout else 0.85
 	_materials[key] = material
 	return material
 
@@ -1379,15 +1408,47 @@ func _trap_material() -> StandardMaterial3D:
 	var tex := load("res://assets/textures/tiles/tile_trap.png") as Texture2D
 	if tex != null:
 		material.albedo_texture = tex
+	material.albedo_color = Color(0.32, 0.32, 0.35, 1.0) if _blackout else Color.WHITE
 	material.roughness = 0.5
 	material.metallic = 0.4
 	material.specular = 0.5
 	material.emission_enabled = true
 	material.emission_texture = tex
 	material.emission = _theme_data()["trap_emission"]
-	material.emission_energy_multiplier = 0.45 if _blackout else 0.65
+	material.emission_energy_multiplier = 0.05 if _blackout else 0.65
 	_materials[key] = material
 	return material
+
+
+func _apply_bomb_style(bomb_node: Node3D, is_remote: bool) -> void:
+	var model := bomb_node.get_node_or_null("Model")
+	if model != null:
+		_set_bomb_model_tint(model, is_remote)
+	var ring := bomb_node.get_node_or_null("GridRing") as MeshInstance3D
+	if ring != null:
+		var ring_color := Color(0.0, 0.82, 1.0, 0.72) if is_remote else Color(0.95, 0.32, 0.12, 0.55)
+		ring.material_override = _material(ring_color, true)
+
+
+func _set_bomb_model_tint(node: Node, is_remote: bool) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null:
+			for s in range(mi.mesh.get_surface_count()):
+				if not is_remote:
+					mi.set_surface_override_material(s, null)
+				else:
+					var base := mi.mesh.surface_get_material(s)
+					var dup := (base as StandardMaterial3D).duplicate() as StandardMaterial3D if base is StandardMaterial3D else StandardMaterial3D.new()
+					dup.albedo_color = Color(0.18, 0.72, 0.95, 1.0)
+					dup.metallic = 0.55
+					dup.roughness = 0.25
+					dup.emission_enabled = true
+					dup.emission = Color(0.0, 0.75, 1.0)
+					dup.emission_energy_multiplier = 0.18 if _blackout else 0.55
+					mi.set_surface_override_material(s, dup)
+	for ch in node.get_children():
+		_set_bomb_model_tint(ch, is_remote)
 
 
 

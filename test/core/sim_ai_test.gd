@@ -270,3 +270,15 @@ func test_ai_centers_inside_safe_cell_after_fleeing() -> void:
 	_run(world, [SimAI.new(1)], 400)
 	assert_bool(player.cell == Vector2i(3, 1)).is_true()
 	assert_int(abs(player.pos.x - 120)).is_less_equal(SimAI.CENTER_TOLERANCE)
+
+
+func test_ai_breaks_ping_pong_loop() -> void:
+	var board := _board()
+	var world := SimWorld.new(board)
+	var player := world.add_player(1, Vector2i(2, 1))
+	var ai := SimAI.new(1)
+	# Simuliere wiederholtes Hin-und-Her-Pendeln zwischen (2,1) und (3,1) ohne Gefahr
+	for cell in [Vector2i(2, 1), Vector2i(3, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(2, 1)]:
+		player.cell = cell
+		ai.update(world, 50)
+	assert_bool(ai._tabu_cells.has(Vector2i(3, 1))).is_true()

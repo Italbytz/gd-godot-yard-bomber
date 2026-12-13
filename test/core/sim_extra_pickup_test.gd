@@ -219,3 +219,14 @@ func test_new_diseases_slow_no_bomb_short_fuse_and_weak_flame() -> void:
 	_give(w2, SimExtra.Type.WEAK_FLAME)
 	var b2 := w2.place_bomb(1)
 	assert_int(b2.power).is_equal(1)
+
+
+func test_full_fire_drops_full_fire_on_death() -> void:
+	var world := _world()
+	var p: SimPlayer = world.players[1]
+	_give(world, SimExtra.Type.FULL_FIRE)
+	assert_int(p.power).is_equal(SimConstants.MAX_POWER)
+	world.extras.clear()
+	world._drop_collected_extras(p)
+	assert_int(world.extras.values().count(SimExtra.Type.FULL_FIRE)).is_equal(1)
+	assert_int(world.extras.values().count(SimExtra.Type.POWER)).is_equal(0)

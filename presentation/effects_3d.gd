@@ -20,6 +20,12 @@ func attach_camera(p_camera: Camera3D) -> void:
 	_camera_base = p_camera.position
 
 
+func set_camera_base(base_pos: Vector3) -> void:
+	_camera_base = base_pos
+	if camera != null:
+		camera.position = base_pos
+
+
 func _process(delta: float) -> void:
 	if camera == null:
 		return

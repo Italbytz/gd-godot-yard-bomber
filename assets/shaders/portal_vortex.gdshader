@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled, blend_mix, depth_draw_never;
 
 uniform vec3 u_color : source_color = vec3(0.0, 0.9, 1.0);
 uniform float u_phase_offset = 0.0;
+uniform float u_energy = 1.0;
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
@@ -30,6 +31,6 @@ void fragment() {
 	float edge_fade = smoothstep(1.0, 0.88, r);
 	float alpha = clamp((0.55 + 0.45 * vortex + rim) * edge_fade, 0.0, 0.96);
 
-	ALBEDO = col;
+	ALBEDO = col * u_energy;
 	ALPHA = alpha;
 }

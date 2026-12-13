@@ -17,6 +17,12 @@ const CENTER_TOLERANCE := 8
 
 var player_id := 0
 var _think_timer_ms := 0
+var _last_cell := Vector2i(-1, -1)
+var _prev_cell := Vector2i(-1, -1)
+var _ping_pong_count := 0
+var _stuck_ms := 0
+var _dir_offset := 0
+var _tabu_cells: Dictionary = {}
 
 
 func _init(p_player_id: int = 0) -> void:
@@ -30,6 +36,8 @@ func update(world: SimWorld, dt_ms: int) -> void:
 		if player != null:
 			world.set_move_dir(player_id, Vector2i.ZERO)
 		return
+	_decay_tabu(dt_ms)
+	_track_loop_state(world, player, dt_ms)
 	_think_timer_ms -= dt_ms
 	if _think_timer_ms > 0:
 		return
@@ -68,23 +76,57 @@ func decide(world: SimWorld, player: SimPlayer) -> Vector2i:
 		world.action_bomb(player_id)
 		return Vector2i.ZERO
 	var pickup := _search(world, player, here, func(c: Vector2i) -> bool: return _is_good_extra(world, c),
-		true, danger, MAX_PICKUP_DISTANCE)
+		true, danger, MAX_PICKUP_DISTANCE, true)
 	if pickup[0] != Vector2i.ZERO:
 		return pickup[0]
 	if player.can_place_bomb():
 		var hunt := _search(world, player, here, func(c: Vector2i) -> bool:
 			return _bomb_is_useful(world, player, c) and _has_escape(world, player, c, danger),
-			true, danger)
+			true, danger, 1000, true)
 		if hunt[0] != Vector2i.ZERO:
 			return hunt[0]
 	var approach := _search(world, player, here, func(c: Vector2i) -> bool:
 		for dir in DIRECTIONS:
 			if world.is_enemy_in(c + dir, player_id):
 				return true
-		return false, true, danger)
+		return false, true, danger, 1000, true)
 	if approach[0] != Vector2i.ZERO:
 		return approach[0]
 	return _center_dir(world, player, here)
+
+
+func _decay_tabu(dt_ms: int) -> void:
+	if _tabu_cells.is_empty():
+		return
+	var expired: Array[Vector2i] = []
+	for c: Vector2i in _tabu_cells:
+		var rem: int = int(_tabu_cells[c]) - dt_ms
+		if rem <= 0:
+			expired.append(c)
+		else:
+			_tabu_cells[c] = rem
+	for c in expired:
+		_tabu_cells.erase(c)
+
+
+func _track_loop_state(world: SimWorld, player: SimPlayer, dt_ms: int) -> void:
+	if player.cell != _last_cell:
+		if _last_cell != Vector2i(-1, -1) and player.cell == _prev_cell and not danger_cells(world).has(player.cell):
+			_ping_pong_count += 1
+			if _ping_pong_count >= 3:
+				_tabu_cells[_last_cell] = 1800
+				_dir_offset = (_dir_offset + 1) % DIRECTIONS.size()
+				_ping_pong_count = 0
+		else:
+			_ping_pong_count = 0
+		_prev_cell = _last_cell
+		_last_cell = player.cell
+		_stuck_ms = 0
+	else:
+		_stuck_ms += dt_ms
+		if _stuck_ms >= 2000:
+			_dir_offset = (_dir_offset + 1) % DIRECTIONS.size()
+			_stuck_ms = 0
 
 
 func _center_dir(world: SimWorld, player: SimPlayer, here: Vector2i) -> Vector2i:
@@ -188,7 +230,7 @@ static func slide_destination(world: SimWorld, start: Vector2i, dir: Vector2i) -
 # Breitensuche vom Start zum nächsten Ziel. Rückgabe: [erste Richtung, Weglänge]; Weglänge -1, wenn nichts erreichbar ist.
 # strict: Gefahrenzellen sind tabu. Sonst darf eine Gefahrenzelle betreten werden, wenn man sie rechtzeitig wieder verlässt.
 func _search(world: SimWorld, player: SimPlayer, start: Vector2i, is_goal: Callable,
-		strict: bool, danger: Dictionary, max_distance := 1000) -> Array:
+		strict: bool, danger: Dictionary, max_distance := 1000, use_tabu := false) -> Array:
 	var cell_ms := int(SimConstants.CELL_SIZE * 1000.0 / player.speed())
 	var first: Dictionary = {start: Vector2i.ZERO}
 	var distance: Dictionary = {start: 0}
@@ -201,8 +243,11 @@ func _search(world: SimWorld, player: SimPlayer, start: Vector2i, is_goal: Calla
 			return [first[cell], distance[cell]]
 		if distance[cell] >= max_distance:
 			continue
-		for dir in DIRECTIONS:
+		for d_idx in range(DIRECTIONS.size()):
+			var dir := DIRECTIONS[(d_idx + _dir_offset) % DIRECTIONS.size()]
 			var next := cell + dir
+			if use_tabu and _tabu_cells.has(next):
+				continue
 			if not _walkable(world, next, player.cell):
 				continue
 			var dest := next
