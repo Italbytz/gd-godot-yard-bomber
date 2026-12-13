@@ -687,15 +687,15 @@ func _input(event: InputEvent) -> void:
 			KEY_O:
 				if _touch_overlay:
 					var active = _touch_overlay.toggle_touch_overlay()
-					banner.text = "Touch-Steuerung: %s" % ("AN" if active else "AUS")
+					banner.text = I18n.text("BANNER_TOUCH") % I18n.text("STATE_ON" if active else "STATE_OFF")
 			KEY_M:
 				_menu.config.toggle_music_mute()
 				_apply_audio_config()
-				banner.text = "Musik: %s" % _menu.config.music_label()
+				banner.text = I18n.text("BANNER_MUSIC") % _menu.config.music_label()
 			KEY_F4:
 				_menu.config.toggle_sfx_mute()
 				_apply_audio_config()
-				banner.text = "Ton-Effekte: %s" % _menu.config.sfx_label()
+				banner.text = I18n.text("BANNER_SFX") % _menu.config.sfx_label()
 				if _menu.config.is_sfx_enabled():
 					sfx.play("ui_select")
 			KEY_N:
@@ -1645,23 +1645,23 @@ func _refresh_couch_shell() -> void:
 	for extra_type: int in _extras_toggle_btns:
 		var btn: Button = _extras_toggle_btns[extra_type]
 		var label_base: String = str(btn.get_meta("label_base", "EXTRA"))
-		btn.text = "%s: %s" % [label_base, "AN" if _menu.config.is_extra_enabled(extra_type) else "AUS"]
+		btn.text = "%s: %s" % [label_base, I18n.text("STATE_ON" if _menu.config.is_extra_enabled(extra_type) else "STATE_OFF")]
 	if _mods_mode_btn:
-		_mods_mode_btn.text = "◀ MODUS: %s ▶" % _menu.config.mod_mode_label()
+		_mods_mode_btn.text = I18n.text("MODS_MODE_FMT") % _menu.config.mod_mode_label()
 	if _mods_blackout_btn:
-		_mods_blackout_btn.text = "🌙 BLACKOUT (TASCHENLAMPE): %s" % ("AN" if _menu.config.blackout_mode else "AUS")
+		_mods_blackout_btn.text = I18n.text("MODS_BLACKOUT_FMT") % I18n.text("STATE_ON" if _menu.config.blackout_mode else "STATE_OFF")
 	if _mods_hyper_btn:
-		_mods_hyper_btn.text = "⚡ HYPER (TEMPO & ZÜNDER): %s" % ("AN" if _menu.config.mod_hyper else "AUS")
+		_mods_hyper_btn.text = I18n.text("MODS_HYPER_FMT") % I18n.text("STATE_ON" if _menu.config.mod_hyper else "STATE_OFF")
 	if _mods_maxpower_btn:
-		_mods_maxpower_btn.text = "🔥 MAX-POWER (START-EXTRAS): %s" % ("AN" if _menu.config.mod_max_power else "AUS")
+		_mods_maxpower_btn.text = I18n.text("MODS_MAXPOWER_FMT") % I18n.text("STATE_ON" if _menu.config.mod_max_power else "STATE_OFF")
 	if _mods_ice_btn:
-		_mods_ice_btn.text = "❄️ EISZEIT (RUTSCHIG): %s" % ("AN" if _menu.config.mod_ice_age else "AUS")
+		_mods_ice_btn.text = I18n.text("MODS_ICE_FMT") % I18n.text("STATE_ON" if _menu.config.mod_ice_age else "STATE_OFF")
 	if _mods_submenu_open or _extras_submenu_open:
 		for ctrl in _match_main_controls:
 			if is_instance_valid(ctrl):
 				ctrl.visible = false
 	if _pause_theme_btn:
-		_pause_theme_btn.text = "ARENA-THEME: %s" % _menu.config.arena_theme_label().to_upper()
+		_pause_theme_btn.text = I18n.text("PAUSE_ARENA_THEME_FMT") % _menu.config.arena_theme_label().to_upper()
 	var startable := _menu.config.is_startable()
 	if _shell._start_btn:
 		_shell._start_btn.disabled = not startable

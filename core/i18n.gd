@@ -1,19 +1,19 @@
 class_name I18n
 extends RefCounted
 ## Lädt die Übersetzungen aus i18n/translations.csv und liefert Texte für die aktive Sprache.
-## Deutsch ist Standard, Englisch wird bei englischer Systemsprache verwendet.
+## Englisch ist Standard, Deutsch wird bei deutscher Systemsprache verwendet.
 
 const LANGS: Array[String] = ["de", "en"]
 const CSV_PATH := "res://i18n/translations.csv"
 
 static var _messages: Dictionary = {}
 static var _loaded := false
-static var _lang := "de"
+static var _lang := "en"
 
 
 static func init() -> void:
 	_load()
-	_lang = "en" if OS.get_locale_language() == "en" else "de"
+	_lang = "de" if OS.get_locale_language() == "de" else "en"
 	TranslationServer.set_locale(_lang)
 
 
