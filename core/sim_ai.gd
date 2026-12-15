@@ -81,13 +81,14 @@ func decide(world: SimWorld, player: SimPlayer) -> Vector2i:
 	if _bomb_is_useful(world, player, here) and _has_escape(world, player, here, danger):
 		world.action_bomb(player_id)
 		return Vector2i.ZERO
+	var endgame := not _has_boxes(world)
 	var pickup := _search(world, player, here, func(c: Vector2i) -> bool: return _is_good_extra(world, c),
 		true, danger, MAX_PICKUP_DISTANCE, true)
 	if pickup[0] != Vector2i.ZERO:
 		return pickup[0]
 	if player.can_place_bomb():
 		var hunt := _search(world, player, here, func(c: Vector2i) -> bool:
-			return _bomb_is_useful(world, player, c) and _has_escape(world, player, c, danger),
+			return _bomb_is_useful(world, player, c, endgame) and _has_escape(world, player, c, danger),
 			true, danger, 1000, true)
 		if hunt[0] != Vector2i.ZERO:
 			return hunt[0]
@@ -307,8 +308,8 @@ func _effective_power(player: SimPlayer) -> int:
 
 
 # Eine Bombe lohnt sich, wenn ihre Flammen eine Box oder einen lebenden Gegner erreichen,
-# oder einen nahen Gegner im Kreuzfeuer/Engpass einschnüren.
-func _bomb_is_useful(world: SimWorld, player: SimPlayer, cell: Vector2i) -> bool:
+# oder einen nahen Gegner im Kreuzfeuer/Engpass einschnüren (im Endgame ohne Boxen aggressiver).
+func _bomb_is_useful(world: SimWorld, player: SimPlayer, cell: Vector2i, endgame := false) -> bool:
 	if not player.can_place_bomb() or world.bomb_at(cell) != null:
 		return false
 	var eff_power := _effective_power(player)
@@ -329,6 +330,7 @@ func _bomb_is_useful(world: SimWorld, player: SimPlayer, cell: Vector2i) -> bool
 	var blast_set: Dictionary = {}
 	for bc in new_blast:
 		blast_set[bc] = true
+	var max_range := eff_power + (3 if endgame else 2)
 	for pid in world.players:
 		if pid == player_id:
 			continue
@@ -338,7 +340,7 @@ func _bomb_is_useful(world: SimWorld, player: SimPlayer, cell: Vector2i) -> bool
 		if player.team > 0 and enemy.team == player.team:
 			continue
 		var manhattan := absi(enemy.cell.x - cell.x) + absi(enemy.cell.y - cell.y)
-		if manhattan > eff_power + 2:
+		if manhattan > max_range:
 			continue
 		var safe_exits := 0
 		var cuts_off := false
@@ -348,10 +350,20 @@ func _bomb_is_useful(world: SimWorld, player: SimPlayer, cell: Vector2i) -> bool
 				cuts_off = true
 			elif _walkable(world, adj, enemy.cell) and not blast_set.has(adj) and world.bomb_at(adj) == null:
 				safe_exits += 1
-		if cuts_off and (safe_exits <= 1 or (player.active_bombs >= 1 and manhattan <= eff_power + 1)):
+		if cuts_off and (safe_exits <= 1 or (player.active_bombs >= 1 and manhattan <= eff_power + 2)):
 			return true
 		if player.max_bombs >= 2 and manhattan <= eff_power + 1:
 			return true
+		if endgame and manhattan <= eff_power + 2 and (cuts_off or player.active_bombs >= 1):
+			return true
+	return false
+
+
+func _has_boxes(world: SimWorld) -> bool:
+	for y in world.board.height:
+		for x in world.board.width:
+			if world.board.get_tile(Vector2i(x, y)) == SimTile.Type.BOX:
+				return true
 	return false
 
 
@@ -383,8 +395,11 @@ func _offensive_kick_dir(world: SimWorld, player: SimPlayer, here: Vector2i, dan
 		if not world.board.in_bounds(behind) or world.board.is_blocking(behind) or world.bomb_at(behind) != null:
 			continue
 		var cursor := behind
+		var perp := Vector2i(-dir.y, dir.x)
 		while world.board.in_bounds(cursor) and not world.board.is_blocking(cursor) and world.bomb_at(cursor) == null:
-			if world.is_enemy_in(cursor, player_id):
+			if world.is_enemy_in(cursor, player_id) \
+					or world.is_enemy_in(cursor + perp, player_id) \
+					or world.is_enemy_in(cursor - perp, player_id):
 				return dir
 			cursor += dir
 	return Vector2i.ZERO
