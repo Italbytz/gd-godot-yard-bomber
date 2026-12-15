@@ -27,6 +27,7 @@ var _tabu_cells: Dictionary = {}
 
 func _init(p_player_id: int = 0) -> void:
 	player_id = p_player_id
+	_dir_offset = posmod(p_player_id - 1, DIRECTIONS.size())
 
 
 # Setzt Bewegung und legt ggf. eine Bombe für den eigenen Spieler. Pro Tick aufrufen.
@@ -44,14 +45,8 @@ func update(world: SimWorld, dt_ms: int) -> void:
 	_think_timer_ms = THINK_MS
 	var dir := decide(world, player)
 	world.set_move_dir(player_id, -dir if player.disease == SimExtra.Type.REVERSE else dir)
-	if player.can_remote:
-		var has_remote := false
-		for b in world.bombs:
-			if b.owner_id == player_id and b.remote and not b.flying:
-				has_remote = true
-				break
-		if has_remote and not danger_cells(world).has(player.cell):
-			world.action_special(player_id)
+	if player.can_remote and _should_detonate_remote(world, player):
+		world.action_special(player_id)
 
 
 # Liefert die gewünschte Laufrichtung (ZERO = stehen). Kann dabei eine Bombe legen.
@@ -59,8 +54,19 @@ func decide(world: SimWorld, player: SimPlayer) -> Vector2i:
 	var danger := danger_cells(world)
 	var here := player.cell
 	if danger.has(here):
+		# Taktik B: Auf dem Rückzug eine zweite Bombe legen, wenn genug Zeit ist und ein Gegner in Reichweite ist
+		if player.can_place_bomb() and player.active_bombs >= 1 and world.bomb_at(here) == null \
+				and int(danger.get(here, 0)) > 1400 and _enemy_nearby(world, player, here, _effective_power(player) + 3) \
+				and _has_escape(world, player, here, danger):
+			world.action_bomb(player_id)
+			return Vector2i.ZERO
 		var flee := _search(world, player, here, func(c: Vector2i) -> bool: return not danger.has(c), false, danger)
 		return flee[0]
+	# Taktik A: Offensiver Kick auf eine angrenzende Bombe in Richtung eines Gegners
+	if player.can_kick:
+		var kick_dir := _offensive_kick_dir(world, player, here, danger)
+		if kick_dir != Vector2i.ZERO:
+			return kick_dir
 	if player.can_glove and world.bomb_at(here) != null:
 		for step in range(2, SimConstants.THROW_FIELDS + 1):
 			var target := here + player.facing * step
@@ -279,6 +285,13 @@ func _search(world: SimWorld, player: SimPlayer, start: Vector2i, is_goal: Calla
 			first[dest] = dir if cell == start else first[cell]
 			distance[dest] = steps
 			queue.append(dest)
+			if SimTile.is_portal(world.board.get_tile(dest)):
+				var partner := world.board.find_portal_partner(dest)
+				if world.board.in_bounds(partner) and not first.has(partner) and _walkable(world, partner, player.cell):
+					if not (danger.has(partner) and (strict or (steps + 2) * cell_ms / 2 + SAFETY_MS >= danger[partner])):
+						first[partner] = first[dest]
+						distance[partner] = steps + 1
+						queue.append(partner)
 	return [Vector2i.ZERO, -1]
 
 
@@ -293,7 +306,8 @@ func _effective_power(player: SimPlayer) -> int:
 	return 1 if player.disease == SimExtra.Type.WEAK_FLAME else player.power
 
 
-# Eine Bombe lohnt sich, wenn ihre Flammen eine Box oder einen lebenden Gegner erreichen.
+# Eine Bombe lohnt sich, wenn ihre Flammen eine Box oder einen lebenden Gegner erreichen,
+# oder einen nahen Gegner im Kreuzfeuer/Engpass einschnüren.
 func _bomb_is_useful(world: SimWorld, player: SimPlayer, cell: Vector2i) -> bool:
 	if not player.can_place_bomb() or world.bomb_at(cell) != null:
 		return false
@@ -310,7 +324,93 @@ func _bomb_is_useful(world: SimWorld, player: SimPlayer, cell: Vector2i) -> bool
 					break
 			if world.is_enemy_in(target, player_id):
 				return true
+	# Trap- & Kreuzfeuer-Heuristik gegen bewegliche Gegner
+	var new_blast := blast_cells(world, cell, eff_power, player.can_pierce)
+	var blast_set: Dictionary = {}
+	for bc in new_blast:
+		blast_set[bc] = true
+	for pid in world.players:
+		if pid == player_id:
+			continue
+		var enemy: SimPlayer = world.players[pid]
+		if not enemy.alive:
+			continue
+		if player.team > 0 and enemy.team == player.team:
+			continue
+		var manhattan := absi(enemy.cell.x - cell.x) + absi(enemy.cell.y - cell.y)
+		if manhattan > eff_power + 2:
+			continue
+		var safe_exits := 0
+		var cuts_off := false
+		for d in DIRECTIONS:
+			var adj := enemy.cell + d
+			if blast_set.has(adj):
+				cuts_off = true
+			elif _walkable(world, adj, enemy.cell) and not blast_set.has(adj) and world.bomb_at(adj) == null:
+				safe_exits += 1
+		if cuts_off and (safe_exits <= 1 or (player.active_bombs >= 1 and manhattan <= eff_power + 1)):
+			return true
+		if player.max_bombs >= 2 and manhattan <= eff_power + 1:
+			return true
 	return false
+
+
+func _enemy_nearby(world: SimWorld, player: SimPlayer, cell: Vector2i, max_dist: int) -> bool:
+	for pid in world.players:
+		if pid == player_id:
+			continue
+		var enemy: SimPlayer = world.players[pid]
+		if not enemy.alive:
+			continue
+		if player.team > 0 and enemy.team == player.team:
+			continue
+		if absi(enemy.cell.x - cell.x) + absi(enemy.cell.y - cell.y) <= max_dist:
+			return true
+	return false
+
+
+func _offensive_kick_dir(world: SimWorld, player: SimPlayer, here: Vector2i, danger: Dictionary) -> Vector2i:
+	for dir in DIRECTIONS:
+		var bcell := here + dir
+		if not world.board.in_bounds(bcell):
+			continue
+		var bomb := world.bomb_at(bcell)
+		if bomb == null or bomb.flying:
+			continue
+		if danger.has(bcell) and int(danger[bcell]) < 500:
+			continue
+		var behind := bcell + dir
+		if not world.board.in_bounds(behind) or world.board.is_blocking(behind) or world.bomb_at(behind) != null:
+			continue
+		var cursor := behind
+		while world.board.in_bounds(cursor) and not world.board.is_blocking(cursor) and world.bomb_at(cursor) == null:
+			if world.is_enemy_in(cursor, player_id):
+				return dir
+			cursor += dir
+	return Vector2i.ZERO
+
+
+func _should_detonate_remote(world: SimWorld, player: SimPlayer) -> bool:
+	var has_remote := false
+	for b in world.bombs:
+		if b.owner_id == player_id and b.remote and not b.flying:
+			has_remote = true
+			break
+	if not has_remote:
+		return false
+	var danger := danger_cells(world)
+	if danger.has(player.cell):
+		return false
+	for b in world.bombs:
+		if b.owner_id != player_id or not b.remote or b.flying:
+			continue
+		for cell in blast_cells(world, b.cell, b.power, b.pierce):
+			if world.is_enemy_in(cell, player_id):
+				return true
+			if world.board.in_bounds(cell) and SimTile.is_destructible(world.board.get_tile(cell)):
+				return true
+	# Fallback: wenn alle Bomben-Slots belegt sind, Platz freimachen
+	return not player.can_place_bomb()
 
 
 # Gibt es nach dem Legen einer Bombe auf `cell` rechtzeitig eine sichere Zelle?
