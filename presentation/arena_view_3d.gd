@@ -55,6 +55,7 @@ const EXTRA_TEXTURES := {
 	SimExtra.Type.SHORT_FUSE: "res://assets/textures/drops/token_short_fuse.png",
 	SimExtra.Type.WEAK_FLAME: "res://assets/textures/drops/token_weak_flame.png",
 	SimExtra.Type.REMOTE_CONTROL: "res://assets/textures/drops/token_remote.png",
+	SimExtra.Type.BLACKOUT: "res://assets/textures/drops/token_blackout.png",
 }
 const EXTRA_COLORS := {
 	SimExtra.Type.POWER: Color("ff7043"), SimExtra.Type.BOMB: Color("90a4ae"),
