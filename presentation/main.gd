@@ -211,8 +211,11 @@ func _handle_qa_cli_args() -> void:
 			wait_sec = maxf(0.1, float(arg.substr(7)))
 	if shot_path.is_empty():
 		return
-	if not map_name.is_empty() and _catalog and _catalog.names.has(map_name):
-		_menu.config.map_pool = [map_name]
+	if not map_name.is_empty() and _catalog:
+		if not _catalog.names.has(map_name) and _catalog.names.has(map_name + ".map"):
+			map_name += ".map"
+		if _catalog.names.has(map_name):
+			_menu.config.map_pool = [map_name]
 	if not theme_arg.is_empty():
 		_menu.config.arena_theme = theme_arg
 		if view3d:

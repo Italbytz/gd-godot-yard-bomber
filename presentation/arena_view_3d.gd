@@ -132,7 +132,21 @@ var _light: DirectionalLight3D
 var _env: Environment
 var _backdrop: MeshInstance3D
 var _backdrop_mat: StandardMaterial3D
+var _backdrop_shader_mat: ShaderMaterial
+var _backdrop_flash: float = 0.0
 var _theme_id: String = "classic"
+
+const BLACKOUT_BACKDROP := {
+	"base_color": Color(0.015, 0.02, 0.045),
+	"nebula_a": Color(0.04, 0.11, 0.22),
+	"nebula_b": Color(0.14, 0.04, 0.20),
+	"ribbon_color": Color(0.10, 0.35, 0.60),
+	"star_color": Color(0.75, 0.86, 1.0),
+	"nebula_gain": 1.0,
+	"ribbon_gain": 0.25,
+	"star_gain": 0.85,
+	"speed": 1.0,
+}
 
 const THEMES := {
 	"classic": {
@@ -193,6 +207,17 @@ const THEMES := {
 		"wall_tint": Color(0.28, 0.25, 0.28),
 		"box_tint": Color.WHITE,
 		"slab_tint": Color(0.24, 0.20, 0.22),
+		"backdrop_shader": {
+			"base_color": Color(0.045, 0.022, 0.035),
+			"nebula_a": Color(0.24, 0.09, 0.04),
+			"nebula_b": Color(0.16, 0.04, 0.18),
+			"ribbon_color": Color(0.75, 0.38, 0.10),
+			"star_color": Color(1.0, 0.85, 0.6),
+			"nebula_gain": 0.90,
+			"ribbon_gain": 0.22,
+			"star_gain": 0.0,
+			"speed": 0.85,
+		},
 	},
 	"cyber_neon": {
 		"floor_color": Color(0.75, 0.78, 0.90),
@@ -215,6 +240,17 @@ const THEMES := {
 		"wall_emission": Color(0.20, 0.14, 0.48),
 		"box_tint": Color.WHITE,
 		"slab_tint": Color(0.12, 0.14, 0.26),
+		"backdrop_shader": {
+			"base_color": Color(0.02, 0.022, 0.065),
+			"nebula_a": Color(0.03, 0.22, 0.34),
+			"nebula_b": Color(0.26, 0.04, 0.24),
+			"ribbon_color": Color(0.15, 0.72, 0.92),
+			"star_color": Color(0.80, 0.92, 1.0),
+			"nebula_gain": 0.95,
+			"ribbon_gain": 0.28,
+			"star_gain": 0.55,
+			"speed": 1.15,
+		},
 	},
 }
 
@@ -355,6 +391,7 @@ func _connect_effects() -> void:
 		var listener := _nearest_player_cell(e.origin)
 		_effects.explosion(e.cells, e.origin, listener)
 		_spawn_shockwave(e.origin, e.cells.size())
+		_backdrop_flash = minf(1.0, _backdrop_flash + 0.35 + 0.04 * e.cells.size())
 		for cell in e.cells:
 			_add_scorch_mark(cell)
 	)
@@ -777,6 +814,9 @@ func _process(delta: float) -> void:
 		if _intro_elapsed >= _intro_duration:
 			_intro_active = false
 	_time += delta
+	if _backdrop_shader_mat != null and _backdrop_flash > 0.0:
+		_backdrop_flash = maxf(0.0, _backdrop_flash - delta * 2.4)
+		_backdrop_shader_mat.set_shader_parameter("u_flash", _backdrop_flash)
 	if _materials.has("tile_arrow"):
 		var arrow_mat: StandardMaterial3D = _materials["tile_arrow"]
 		arrow_mat.uv1_offset.y = fposmod(arrow_mat.uv1_offset.y - delta * 1.5, 1.0)
@@ -1265,15 +1305,16 @@ func _apply_theme_to_environment() -> void:
 			_env.ambient_light_energy = 0.22
 			_env.glow_intensity = 0.35
 			_env.glow_bloom = 0.08
-			if _backdrop != null:
-				var neb_mat := ShaderMaterial.new()
-				neb_mat.shader = NEBULA_BACKDROP_SHADER
-				_backdrop.material_override = neb_mat
+			_apply_procedural_backdrop(BLACKOUT_BACKDROP)
 			if _backdrop_mat != null:
 				_backdrop_mat.albedo_color = Color(0.04, 0.05, 0.08)
 		return
-	if _backdrop != null:
-		_backdrop.material_override = null
+	if t.has("backdrop_shader"):
+		_apply_procedural_backdrop(t["backdrop_shader"])
+	else:
+		_backdrop_shader_mat = null
+		if _backdrop != null:
+			_backdrop.material_override = null
 	if _light != null:
 		_light.light_color = t["light_color"]
 		_light.light_energy = float(t["light_energy"])
@@ -1298,6 +1339,25 @@ func _apply_theme_to_environment() -> void:
 		_env.ambient_light_energy = float(t["ambient_energy"])
 		_env.glow_intensity = float(t["glow_intensity"])
 		_env.glow_bloom = float(t["glow_bloom"])
+
+
+func _apply_procedural_backdrop(preset: Dictionary) -> void:
+	if _backdrop == null:
+		return
+	if _backdrop_shader_mat == null:
+		_backdrop_shader_mat = ShaderMaterial.new()
+		_backdrop_shader_mat.shader = NEBULA_BACKDROP_SHADER
+	_backdrop_shader_mat.set_shader_parameter("u_base_color", preset.get("base_color", Color(0.015, 0.02, 0.045)))
+	_backdrop_shader_mat.set_shader_parameter("u_nebula_a", preset.get("nebula_a", Color(0.04, 0.11, 0.22)))
+	_backdrop_shader_mat.set_shader_parameter("u_nebula_b", preset.get("nebula_b", Color(0.14, 0.04, 0.20)))
+	_backdrop_shader_mat.set_shader_parameter("u_ribbon_color", preset.get("ribbon_color", Color(0.10, 0.35, 0.60)))
+	_backdrop_shader_mat.set_shader_parameter("u_star_color", preset.get("star_color", Color(0.75, 0.86, 1.0)))
+	_backdrop_shader_mat.set_shader_parameter("u_nebula_gain", float(preset.get("nebula_gain", 1.0)))
+	_backdrop_shader_mat.set_shader_parameter("u_ribbon_gain", float(preset.get("ribbon_gain", 0.25)))
+	_backdrop_shader_mat.set_shader_parameter("u_star_gain", float(preset.get("star_gain", 0.85)))
+	_backdrop_shader_mat.set_shader_parameter("u_speed", float(preset.get("speed", 1.0)))
+	_backdrop_shader_mat.set_shader_parameter("u_flash", _backdrop_flash)
+	_backdrop.material_override = _backdrop_shader_mat
 
 
 func _tint_meshes(node: Node, tint: Color, emission_col: Color = Color.BLACK, emission_energy: float = 0.0) -> void:
