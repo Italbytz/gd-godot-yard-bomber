@@ -20,14 +20,16 @@ enum Type {
 	SHORT_FUSE,
 	WEAK_FLAME,
 	REMOTE_CONTROL,
+	BLACKOUT,
 }
 
-const ALL_TYPES := 17
+const ALL_TYPES := 18
 const CLASSIC_EXTRAS: Array[int] = [Type.POWER, Type.BOMB, Type.SKATEBOARD, Type.KICK, Type.GLOVE]
 const CLASSIC_DISEASES: Array[int] = [Type.OVERDRIVE, Type.REVERSE, Type.AUTOBOMB]
 const ALL_DISEASES: Array[int] = [
 	Type.OVERDRIVE, Type.REVERSE, Type.AUTOBOMB,
 	Type.SLOW, Type.NO_BOMB, Type.SHORT_FUSE, Type.WEAK_FLAME,
+	Type.BLACKOUT,
 ]
 const SPECIAL_WEIGHTS := {
 	Type.KICK: 4,

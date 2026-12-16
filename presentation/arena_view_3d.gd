@@ -35,6 +35,7 @@ const EXTRA_MODELS := {
 	SimExtra.Type.SHORT_FUSE: "res://assets/models/mini-dungeon/potion.glb",
 	SimExtra.Type.WEAK_FLAME: "res://assets/models/mini-dungeon/potion.glb",
 	SimExtra.Type.REMOTE_CONTROL: "res://assets/models/mini-dungeon/weapon-spear.glb",
+	SimExtra.Type.BLACKOUT: "res://assets/models/mini-dungeon/potion.glb",
 }
 const EXTRA_TEXTURES := {
 	SimExtra.Type.POWER: "res://assets/textures/drops/token_power.png",
@@ -65,6 +66,7 @@ const EXTRA_COLORS := {
 	SimExtra.Type.SLOW: Color("78909c"), SimExtra.Type.NO_BOMB: Color("ef5350"),
 	SimExtra.Type.SHORT_FUSE: Color("ffa726"), SimExtra.Type.WEAK_FLAME: Color("ba68c8"),
 	SimExtra.Type.REMOTE_CONTROL: Color("ff1744"),
+	SimExtra.Type.BLACKOUT: Color("5c6bc0"),
 }
 const EXTRA_LETTERS := {
 	SimExtra.Type.POWER: "P", SimExtra.Type.BOMB: "B", SimExtra.Type.SKATEBOARD: "S",
@@ -75,6 +77,7 @@ const EXTRA_LETTERS := {
 	SimExtra.Type.SLOW: "T", SimExtra.Type.NO_BOMB: "N",
 	SimExtra.Type.SHORT_FUSE: "Z", SimExtra.Type.WEAK_FLAME: "W",
 	SimExtra.Type.REMOTE_CONTROL: "D",
+	SimExtra.Type.BLACKOUT: "N",
 }
 const EXTRA_I18N_KEYS := {
 	SimExtra.Type.POWER: "PICKUP_POWER",
@@ -96,11 +99,13 @@ const EXTRA_FALLBACK_LABELS := {
 	SimExtra.Type.SHORT_FUSE: "KURZE LUNTE!",
 	SimExtra.Type.WEAK_FLAME: "MINIFLAMME!",
 	SimExtra.Type.REMOTE_CONTROL: "FERNZÜNDER!",
+	SimExtra.Type.BLACKOUT: "BLACKOUT!",
 }
 
 const DISEASES: Array[int] = [
 	SimExtra.Type.OVERDRIVE, SimExtra.Type.REVERSE, SimExtra.Type.AUTOBOMB,
 	SimExtra.Type.SLOW, SimExtra.Type.NO_BOMB, SimExtra.Type.SHORT_FUSE, SimExtra.Type.WEAK_FLAME,
+	SimExtra.Type.BLACKOUT,
 ]
 
 var world: SimWorld
@@ -414,6 +419,9 @@ func _connect_effects() -> void:
 		var player: SimPlayer = world.players[id]
 		_effects.death(_world_pos(Vector2(player.pos)), PLAYER_COLORS[(id - 1) % PLAYER_COLORS.size()])
 		_play_death_animation(id)
+	)
+	world.blackout_changed.connect(func(active: bool) -> void:
+		set_blackout_fx(_base_blackout or active)
 	)
 	world.bomb_kicked.connect(func(b: SimBomb) -> void:
 		var pid := _nearest_player_id(b.cell)
@@ -1255,6 +1263,7 @@ func set_theme(theme_id: String) -> void:
 
 
 var _blackout: bool = false
+var _base_blackout: bool = false
 var _ice_age: bool = false
 
 
@@ -1267,12 +1276,22 @@ func set_ice_age(enabled: bool) -> void:
 
 
 func set_blackout(enabled: bool) -> void:
+	_base_blackout = enabled
+	_apply_blackout_state(enabled, true)
+
+
+func set_blackout_fx(enabled: bool) -> void:
+	_apply_blackout_state(enabled, false)
+
+
+func _apply_blackout_state(enabled: bool, rebuild_board: bool) -> void:
 	if _blackout == enabled:
 		return
 	_blackout = enabled
-	_materials.clear()
+	if rebuild_board:
+		_materials.clear()
 	_apply_theme_to_environment()
-	if world != null:
+	if rebuild_board and world != null:
 		_rebuild_board()
 	for id: int in _players:
 		var node: Node3D = _players[id]

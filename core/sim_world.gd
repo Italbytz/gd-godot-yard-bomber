@@ -15,6 +15,7 @@ signal player_died(player_id: int, killer_id: int)
 signal player_falling(player_id: int)
 signal player_teleported(player_id: int, from_cell: Vector2i, to_cell: Vector2i)
 signal sudden_death_started
+signal blackout_changed(active: bool)
 signal tile_vanishing(cell: Vector2i)
 signal tile_vanished(cell: Vector2i)
 
@@ -36,6 +37,7 @@ var bomb_countdown_ms := SimConstants.BOMB_COUNTDOWN_MS
 var hyper_mode := false
 var max_power_mode := false
 var ice_age_mode := false
+var blackout_timer_ms := 0
 var observer := SimObserver.new()
 # Zelle -> Restzeit in ms, bis ein verschwindendes Feld zum Loch wird.
 var vanishing: Dictionary = {}
@@ -234,6 +236,7 @@ func tick(dt_ms: int) -> void:
 	_update_bomb_portals()
 	_collect_extras()
 	_update_diseases(dt_ms)
+	_update_blackout(dt_ms)
 	_age_explosions(dt_ms)
 	for bomb in bombs:
 		if not bomb.flying and not bomb.remote:
@@ -519,6 +522,11 @@ func _apply_extra(player: SimPlayer, type: int) -> void:
 		SimExtra.Type.REMOTE_CONTROL:
 			player.can_remote = true
 			player.extra_remote += 1
+		SimExtra.Type.BLACKOUT:
+			var was_active := blackout_timer_ms > 0
+			blackout_timer_ms = SimConstants.BLACKOUT_DROP_DURATION_MS
+			if not was_active:
+				blackout_changed.emit(true)
 		SimExtra.Type.OVERDRIVE, SimExtra.Type.REVERSE, SimExtra.Type.AUTOBOMB, SimExtra.Type.SLOW, SimExtra.Type.NO_BOMB, SimExtra.Type.SHORT_FUSE, SimExtra.Type.WEAK_FLAME:
 			_infect(player, type)
 
@@ -537,6 +545,14 @@ func _cure(player: SimPlayer) -> void:
 	player.disease = SimExtra.Type.NONE
 	player.disease_ms = 0
 	_spawn_extra_on_free_cell(type)
+
+
+func _update_blackout(dt_ms: int) -> void:
+	if blackout_timer_ms <= 0:
+		return
+	blackout_timer_ms = maxi(0, blackout_timer_ms - dt_ms)
+	if blackout_timer_ms == 0:
+		blackout_changed.emit(false)
 
 
 func _update_diseases(dt_ms: int) -> void:

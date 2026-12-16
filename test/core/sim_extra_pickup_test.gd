@@ -230,3 +230,23 @@ func test_full_fire_drops_full_fire_on_death() -> void:
 	world._drop_collected_extras(p)
 	assert_int(world.extras.values().count(SimExtra.Type.FULL_FIRE)).is_equal(1)
 	assert_int(world.extras.values().count(SimExtra.Type.POWER)).is_equal(0)
+
+
+func test_blackout_drop_sets_timer_and_expires() -> void:
+	var world := _world()
+	var p: SimPlayer = world.players[1]
+	var states: Array[bool] = []
+	world.blackout_changed.connect(func(active: bool) -> void: states.append(active))
+
+	_give(world, SimExtra.Type.BLACKOUT)
+	assert_int(world.blackout_timer_ms).is_equal(SimConstants.BLACKOUT_DROP_DURATION_MS - 1)
+	assert_bool(p.is_diseased()).is_false()
+	assert_array(states).is_equal([true])
+
+	world.tick(SimConstants.BLACKOUT_DROP_DURATION_MS - 2)
+	assert_int(world.blackout_timer_ms).is_equal(1)
+	assert_array(states).is_equal([true])
+
+	world.tick(1)
+	assert_int(world.blackout_timer_ms).is_equal(0)
+	assert_array(states).is_equal([true, false])

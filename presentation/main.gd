@@ -504,6 +504,8 @@ func _try_load_map(map_name: String) -> bool:
 	_connect_sounds()
 	view3d.bind(_world)
 	_round_blackout = bool(active_mods["blackout"])
+	if _round_blackout and not _world.disabled_extras.has(SimExtra.Type.BLACKOUT):
+		_world.disabled_extras.append(SimExtra.Type.BLACKOUT)
 	view3d.set_blackout(_round_blackout)
 	view3d.set_ice_age(bool(active_mods["ice_age"]))
 	_play_music(_game_music_for_theme(_menu.config.arena_theme), -10.0)
@@ -1806,6 +1808,7 @@ const EXTRA_TOGGLE_ITEMS := [
 	[SimExtra.Type.NO_BOMB, "☣️🚫 LADEHEMMUNG"],
 	[SimExtra.Type.SHORT_FUSE, "☣️⏱️ KURZE LUNTE"],
 	[SimExtra.Type.WEAK_FLAME, "☣️🕯️ MINIFLAMME"],
+	[SimExtra.Type.BLACKOUT, "☣️🌙 BLACKOUT"],
 ]
 
 
