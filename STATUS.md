@@ -96,11 +96,11 @@ Präsentation:
 - Die Release-Lobby bietet 4 Plätze (Aus, Tastatur 1/2, Gamepad 1/2, AI); Standard ist Mensch gegen AI auf `Crossroads.map`. `GameConfig` hält intern weiterhin acht Platz-Konfigurationen.
 - Steuerung & Hilfe sowie "Spiel beenden" sind direkt ins Startmenü integriert.
 - Eigenkomponierte Retro-Chiptune-Hintergrundmusik (`assets/audio/music/`, MIT) für Menü und Gameplay integriert, Mute-Taste `M`.
-- Feedback zu Ton, Animationen, Kamera, Wackelstärke und Flammen beim Spielen steht noch aus. Das Gamepad wurde vom Nutzer als funktionierend bestätigt.
+- Feedback zu Ton, Animationen, Kamera, Wackelstärke, Flammen und Gamepad beim Spielen wurde vom Nutzer bestätigt.
 
 ## Nächste Schritte (Vorschlag, in dieser Reihenfolge)
 
-1. **Spielen und Feedback** zu Slice 4-11, Ton, 3D-Ansicht (Figurengröße, Kamera), Intro/Hurry-Up, Juice-Stärke.
+1. ~~**Spielen und Feedback**~~ (erledigt: Slice 4-11, Ton, 3D-Ansicht, Intro/Hurry-Up, Juice-Stärke).
 2. ~~Sudden Death~~ (erledigt, Slice 6; konfigurierbare Zeit in Slice 10).
 3. ~~Rundenverwaltung~~ (erledigt, Slice 7 & 10: Punkte, Teams, Sieger-Bildschirm).
 4. ~~AI~~ (erledigt, Slice 8 & Upgrade: beachtet Teambildung, Kick-Wegstoßen von Bomben, Handschuh-Wurf, Eisrutsch-Vermeidung von Löchern/Gefahr und proaktive Gegnerannäherung).

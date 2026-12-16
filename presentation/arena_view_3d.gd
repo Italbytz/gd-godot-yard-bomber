@@ -1223,7 +1223,7 @@ func _ice_material() -> StandardMaterial3D:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.roughness = 0.05
 	material.metallic = 0.15
-	material.specular = 0.85
+	material.metallic_specular = 0.85
 	material.uv1_triplanar = true
 	material.uv1_world_triplanar = true
 	material.uv1_scale = Vector3(0.5, 0.5, 0.5)
@@ -1471,7 +1471,7 @@ func _arrow_material() -> StandardMaterial3D:
 	material.albedo_color = Color(0.28, 0.30, 0.35, 1.0) if _blackout else Color.WHITE
 	material.roughness = 0.55
 	material.metallic = 0.25
-	material.specular = 0.5
+	material.metallic_specular = 0.5
 	material.emission_enabled = true
 	material.emission_texture = tex
 	material.emission = _theme_data()["arrow_emission"]
@@ -1491,7 +1491,7 @@ func _trap_material() -> StandardMaterial3D:
 	material.albedo_color = Color(0.32, 0.32, 0.35, 1.0) if _blackout else Color.WHITE
 	material.roughness = 0.5
 	material.metallic = 0.4
-	material.specular = 0.5
+	material.metallic_specular = 0.5
 	material.emission_enabled = true
 	material.emission_texture = tex
 	material.emission = _theme_data()["trap_emission"]
