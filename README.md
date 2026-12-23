@@ -69,7 +69,7 @@ Vor jeder Runde fliegen die Bomber zur Startposition (Steuerung gesperrt), bei 2
 
 ## Tests
 
-GdUnit4 (v6.2.2, unter `addons/` mitgeliefert), Godot 4.7. Der GitHub-Actions-Workflow `.github/workflows/test.yml` führt die Tests bei Push und Pull Request aus:
+GdUnit4 (v6.2.2, unter `addons/` mitgeliefert), Godot 4.7.2. Der Test-Job im GitHub-Actions-Workflow `.github/workflows/export.yml` führt die Tests bei Push und Pull Request aus:
 
 ```sh
 GODOT_BIN=$(which godot) addons/gdUnit4/runtest.sh -a test
@@ -89,9 +89,11 @@ GODOT_BIN=$(which godot) addons/gdUnit4/runtest.sh -a test
 
 Zur Laufzeit wird beim ersten Start automatisch der kanonische Benutzerordner `Documents/ClanBomber/maps` (unter Windows `Documents\ClanBomber\maps`, macOS `~/Documents/ClanBomber/maps`) angelegt und unter **Externe Karten** in den Einstellungen vorbefüllt. Zusätzlich werden `user://maps` und die Umgebungsvariable `CLANBOMBER_MAPS_DIR` gelesen. Die 33 historischen Originalkarten von ClanBomber liegen im separaten GPL-Datenpaket [gd-godot-clanbomber-original-maps](https://github.com/RobinNunkesser/gd-godot-clanbomber-original-maps) und sind nicht Teil dieses Repos; bei Namenskonflikten gewinnt `res://maps`.
 
-## Export & Testversionen
+## Export & itch.io-Erstveröffentlichung
 
-Das Projekt ist mit Export-Presets (`export_presets.cfg`) für **Windows Desktop**, **Linux**, **macOS**, **iOS (iPad/iPhone Xcode Project)** und **Web (HTML5)** konfiguriert:
+Der geplante erste itch.io-Release ist **Version 0.5.0** (`v0.5.0`). Der Plattformumfang umfasst **Windows x64, macOS, Linux x64 und Web (HTML5)**. Das vorhandene iOS-Export-Preset ist nicht Teil dieses itch.io-Releases.
+
+Das Projekt ist mit Export-Presets (`export_presets.cfg`) für **Windows Desktop**, **Linux**, **macOS**, **iOS (iPad/iPhone Xcode Project)** und **Web (HTML5)** konfiguriert. Für den itch.io-Release werden Windows, Linux, macOS und Web exportiert:
 
 - **Lokaler Export:**  
   Im Godot-Editor über `Projekt` $\to$ `Exportieren...` oder auf der Kommandozeile:
@@ -102,10 +104,10 @@ Das Projekt ist mit Export-Presets (`export_presets.cfg`) für **Windows Desktop
   godot --headless --export-release "Windows Desktop" builds/windows/YardBomber.exe
   ```
 - **Automatisierte Builds via GitHub Actions:**  
-  Unter `.github/workflows/export.yml` ist ein Workflow eingerichtet:
-  - **Manuell:** Kann im GitHub-Web-Interface unter *Actions* $\to$ *Export & Release* $\to$ *Run workflow* jederzeit per Klick ausgelöst werden. Die fertigen ZIP-Dateien (Windows, Linux, macOS, Web) stehen anschließend direkt als Run-Artifacts zum Download bereit.
-  - **Automatisch bei Release:** Wird ein Versions-Tag gepusht, erzeugt die Action automatisch ein GitHub Release mit allen Plattform-ZIPs als Download-Anhänge.
-- **Tests:** `.github/workflows/test.yml` installiert Godot 4.7.2 und führt bei jedem Push und Pull Request `addons/gdUnit4/runtest.sh -a test` aus.
+  Der Workflow `.github/workflows/export.yml` führt zunächst den GdUnit4-Testjob aus. Nur bei erfolgreichen Tests exportiert er auf `main`, bei `v*`-Tags oder manuellem Start die Release-Builds; ein `v*`-Tag erzeugt außerdem ein GitHub-Pre-Release mit allen Plattform-ZIPs als Anhängen.
+  - **Manuell:** Im GitHub-Web-Interface unter *Actions* $\to$ *Export & Release* $\to$ *Run workflow*. Die fertigen ZIP-Dateien (Windows, Linux, macOS, Web) stehen anschließend als Run-Artifacts bereit.
+  - **itch.io:** Butler-Upload und die Channels `windows`, `macos`, `linux` und `html5` sind noch einzurichten.
+- **Tests:** Der `GdUnit4`-Job in `.github/workflows/export.yml` installiert Godot 4.7.2 und führt die Suite bei jedem Push und Pull Request aus; Export und GitHub-Release hängen vom erfolgreichen Testjob ab.
 
 ### Geplante Weiterentwicklungen & CI/CD Roadmap
 

@@ -110,11 +110,11 @@ func test_player_name_and_team_rows() -> void:
 func test_player_menu_rendering_and_scrolling() -> void:
 	var menu := _menu()
 	menu._render()
-	assert_str(menu._text.text).contains("Spieler & Teams")
-	assert_str(menu._text.text).contains("Steuerung")
+	assert_str(menu._text.text).contains(I18n.text("MENU_PLAYERS_TITLE"))
+	assert_str(menu._text.text).contains(I18n.text("MENU_CONTROLLER"))
 
 	# Zu Slot 6 navigieren (Zeile 6 * 3 = 18)
 	menu._row = 18
 	menu._render()
 	assert_int(menu._player_first_slot).is_greater(0)
-	assert_str(menu._text.text).contains("Platz 7")
+	assert_str(menu._text.text).contains("%s 7" % I18n.text("MENU_PLACE"))

@@ -23,10 +23,10 @@ func test_help_opens_on_page_0_with_controls() -> void:
 
 	assert_int(menu._mode).is_equal(GameMenu.Mode.HELP)
 	assert_int(menu._help_page).is_equal(0)
-	assert_str(menu._text.text).contains("Steuerung & Hilfe")
-	assert_str(menu._text.text).contains("Steuerung & Tasten (1/2)")
-	assert_str(menu._text.text).contains("Spieler 1 (Tastatur)")
-	assert_str(menu._text.text).contains("Gamepad (1–8)")
+	assert_str(menu._text.text).contains(I18n.text("MENU_HELP_TITLE"))
+	assert_str(menu._text.text).contains("%s (1/2)" % I18n.text("MENU_HELP_TAB_CONTROLS"))
+	assert_str(menu._text.text).contains(I18n.text("MENU_HELP_P1"))
+	assert_str(menu._text.text).contains(I18n.text("MENU_HELP_PAD"))
 
 
 func test_help_switches_to_page_1_with_pickups_and_diseases() -> void:
@@ -41,23 +41,23 @@ func test_help_switches_to_page_1_with_pickups_and_diseases() -> void:
 	menu._unhandled_input(ev_right)
 
 	assert_int(menu._help_page).is_equal(1)
-	assert_str(menu._text.text).contains("Extras & Flüche (2/2)")
+	assert_str(menu._text.text).contains("%s (2/2)" % I18n.text("MENU_HELP_TAB_ITEMS"))
 	assert_str(menu._text.text).contains("res://assets/textures/drops/token_bomb.png")
-	assert_str(menu._text.text).contains("Bombe")
+	assert_str(menu._text.text).contains(I18n.text("EXTRA_BOMB_TITLE"))
 	assert_str(menu._text.text).contains("res://assets/textures/drops/token_power.png")
-	assert_str(menu._text.text).contains("Feuer")
+	assert_str(menu._text.text).contains(I18n.text("EXTRA_POWER_DESC"))
 	assert_str(menu._text.text).contains("res://assets/textures/drops/token_skate.png")
-	assert_str(menu._text.text).contains("Skateboard")
+	assert_str(menu._text.text).contains(I18n.text("EXTRA_SKATE_TITLE"))
 	assert_str(menu._text.text).contains("res://assets/textures/drops/token_kick.png")
-	assert_str(menu._text.text).contains("Tritt")
+	assert_str(menu._text.text).contains(I18n.text("EXTRA_KICK_TITLE"))
 	assert_str(menu._text.text).contains("res://assets/textures/drops/token_glove.png")
-	assert_str(menu._text.text).contains("Handschuh")
+	assert_str(menu._text.text).contains(I18n.text("EXTRA_GLOVE_TITLE"))
 	assert_str(menu._text.text).contains("res://assets/textures/drops/token_overdrive.png")
-	assert_str(menu._text.text).contains("Turbo")
+	assert_str(menu._text.text).contains(I18n.text("DISEASE_OVERDRIVE_TITLE"))
 	assert_str(menu._text.text).contains("res://assets/textures/drops/token_reverse.png")
-	assert_str(menu._text.text).contains("Verwirrung")
+	assert_str(menu._text.text).contains(I18n.text("DISEASE_REVERSE_TITLE"))
 	assert_str(menu._text.text).contains("res://assets/textures/drops/token_autobomb.png")
-	assert_str(menu._text.text).contains("Durchfall")
+	assert_str(menu._text.text).contains(I18n.text("DISEASE_AUTOBOMB_TITLE"))
 
 	# Links-Eingabe wechselt zurück auf Seite 1
 	var ev_left := InputEventAction.new()
@@ -66,7 +66,7 @@ func test_help_switches_to_page_1_with_pickups_and_diseases() -> void:
 	menu._unhandled_input(ev_left)
 
 	assert_int(menu._help_page).is_equal(0)
-	assert_str(menu._text.text).contains("Steuerung & Tasten (1/2)")
+	assert_str(menu._text.text).contains("%s (1/2)" % I18n.text("MENU_HELP_TAB_CONTROLS"))
 
 
 func test_help_accept_navigation_and_exit() -> void:

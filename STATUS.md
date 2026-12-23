@@ -1,8 +1,16 @@
 # Projektstatus und nächste Schritte
 
-Stand: 2026-12-10. Dieses Dokument ist der Wiedereinstieg: Was ist fertig, was wurde entschieden, was kommt als Nächstes.
+Stand: 2026-12-23. Dieses Dokument ist der Wiedereinstieg: Was ist fertig, was wurde entschieden, was kommt als Nächstes.
 
 Release-Umfang der Lobby: vier Spieler. Die interne Konfiguration und das Designziel bleiben auf bis zu acht Spieler ausgelegt.
+
+## itch.io-Erstveröffentlichung
+
+- **Version:** 0.5.0 (Tag `v0.5.0`); Projekt- und Export-Metadaten verwenden bereits diese Version.
+- **Plattformen:** Windows x64, macOS, Linux x64 und Web (HTML5).
+- **Nicht enthalten:** Das vorhandene iOS-Export-Preset gehört nicht zum itch.io-Erstrelease.
+- **Release-Gate:** Der Export-Job läuft nur nach erfolgreich abgeschlossener GdUnit4-Suite.
+- **Noch offen:** macOS Code-Signing/Notarisierung und Butler-Upload zu itch.io.
 
 ## Ziel
 
@@ -18,10 +26,10 @@ Moderne Godot-4-Neuauflage des nicht mehr gepflegten C++-Spiels *ClanBomber* als
 
 ## Entwicklung
 
-Toolchain: Godot 4.7.2, GdUnit4 v6.2.2 (in `addons/`). Die aktuelle Testausführung ist über den untenstehenden Befehl und den CI-Workflow reproduzierbar; eine feste Testzahl wird nicht dokumentiert.
+Toolchain: Godot 4.7.2, GdUnit4 v6.2.2 (in `addons/`). Die Testausführung ist über den untenstehenden Befehl und den `GdUnit4`-Job in `.github/workflows/export.yml` reproduzierbar; eine feste Testzahl wird nicht dokumentiert.
 
 ```sh
-GODOT_BIN=$(which godot) addons/gdUnit4/runtest.sh -a test       # Tests (auch in CI: .github/workflows/test.yml)
+GODOT_BIN=$(which godot) addons/gdUnit4/runtest.sh -a test       # lokale Tests (CI nutzt denselben Runner)
 godot --headless --editor --quit --path .                         # beim Erststart und nach neuen class_name-Dateien / Assets (Import)
 timeout 40 godot --headless --path . --quit-after 60 2>&1 | grep -i error   # Smoke-Test
 godot --path . --write-movie /tmp/s.png --quit-after 40           # Screenshot -> /tmp/s0000NNNN.png
@@ -48,7 +56,7 @@ Simulationskern & Spielsysteme:
 | 9 | Startmenü (`GameMenu`, `GameConfig`): 2-4 Spieler mit Tastatur 1/2, Gamepad 1-4 oder AI, Karte oder Zufall, Punkte zum Sieg |
 | 10 | Match-System & Menü-Erweiterungen:<br>- **Kartenfilter:** Nur Karten im Menü anbieten/durchschalten, die genügend Startplätze für aktive Spieler haben (`MapCatalog`).<br>- **Kartenauswahl (Turnier):** Submenü im Stil des Originals (Liste mit Häkchen, Kartenvorschau, Leertaste = an/aus, A = alle, S = nur diese); Reihenfolge zufällig oder der Reihe nach, nach jeder Runde folgt die nächste Karte (`MapRotation`). N bleibt nur als Debug-Taste.<br>- **Team-Modus:** 4 Teams (Blood, Gold, Water, Leaf), Team-Farbringe, Teampunkte-Durchschnitt und Siegesbedingung `team_points >= team_size * points_to_win` wie im Original.<br>- **Spielernamen:** Submenü zur Vergabe eigener Spielernamen (max. 12 Zeichen), Anzeige in HUD, Bannern und Siegerbildschirm.<br>- **Konfigurierbare Sudden Death Zeit:** Im Menü einstellbar von 15 s bis 300 s (Standard 90 s).<br>- **Match-Sieger-Bildschirm:** Feierlicher Sieger-Banner bei Match-Ende mit Auswahl "Neues Match" oder "Zurück zum Menü".<br>- **Spiel beenden:** Menüpunkt "Beenden" (`get_tree().quit()`). |
 | 11 | Ausbau auf acht Spieler im Kern und in `GameConfig`, externe Karten, Intro & Hurry-Up. Die Release-Lobby bietet vier Spieler; Gamepad 1/2 sind dort auswählbar. Spieler 7/8 nutzen die Modelle 1/2 mit farbiger Überlagerung.<br>- **Zufällige Startpositionen:** `random_positions` verteilt die Startfelder deterministisch unter den aktiven Spielern; im Menü umschaltbar.<br>- **Externe Karten:** Zusätzlich zu `res://maps` werden `CLANBOMBER_MAPS_DIR`, der im Menü konfigurierte Ordner und `user://maps` geladen; bei Namenskonflikten gewinnt der erste Ordner.<br>- **Intro-Flug & Hurry-Up:** Spieler fliegen vor Rundenstart zur Startposition, die Steuerung ist bis zur Landung gesperrt; bei ≤20 s Restzeit blinkt „HURRY UP!“ mit Signalton, danach folgt Sudden Death.<br>- **Rundenende:** Wartet zusätzlich auf fliegende Bomben.<br>- **CI:** Neuer GitHub-Actions-Workflow führt die GdUnit4-Suite aus.<br> |
-| 12 | Juiciness-Ausbau, freigestellte Sprites, Hilfemenü & Testrelease v0.1.0:<br>- **Juiciness (Pakete 1–3):** Distanzabhängiger Screen-Shake mit Barrierefreiheits-Stufen (0%, 50%, 100%), Hitstop, Gamepad-Vibration, Bomben-Squash beim Legen, Lauf-Bobbing, 720°-Todesspin, Sieger-Slowmo mit Konfetti, Ruß-Brandflecken auf Kacheln, 10s-Countdown-Spannungsvignette, Box-Holzsplitter mit Staub, Fallenschockwellen und Eisglitzern.<br>- **Freigestellte Billboard-Sprites:** Sämtliche 8 Extras und Krankheiten auf markante, freigestellte 2D-Silhouetten ohne Münzrahmen und ohne geschützte Marken umgestellt.<br>- **Hilfemenü:** Zweiteiliges Hilfemenü mit Steuerung/Kurzbefehlen auf Seite 1 und bebilderten Pickup-/Disease-Erklärungen auf Seite 2.<br>- **Kanonischer Kartenordner:** Automatisches Anlegen und Vorbefüllen von `Documents/ClanBomber/maps` samt README beim Erststart.<br> |
+| 12 | Juiciness-Ausbau, freigestellte Sprites, Hilfemenü & Release-Kandidat v0.5.0:<br>- **Juiciness (Pakete 1–3):** Distanzabhängiger Screen-Shake mit Barrierefreiheits-Stufen (0%, 50%, 100%), Hitstop, Gamepad-Vibration, Bomben-Squash beim Legen, Lauf-Bobbing, 720°-Todesspin, Sieger-Slowmo mit Konfetti, Ruß-Brandflecken auf Kacheln, 10s-Countdown-Spannungsvignette, Box-Holzsplitter mit Staub, Fallenschockwellen und Eisglitzern.<br>- **Freigestellte Billboard-Sprites:** Sämtliche 8 Extras und Krankheiten auf markante, freigestellte 2D-Silhouetten ohne Münzrahmen und ohne geschützte Marken umgestellt.<br>- **Hilfemenü:** Zweiteiliges Hilfemenü mit Steuerung/Kurzbefehlen auf Seite 1 und bebilderten Pickup-/Disease-Erklärungen auf Seite 2.<br>- **Kanonischer Kartenordner:** Automatisches Anlegen und Vorbefüllen von `Documents/ClanBomber/maps` samt README beim Erststart.<br> |
 
 Präsentation:
 - 3D-Ansicht (`presentation/arena_view_3d.gd`) mit Kenney-Modellen, 3D-Partikeln und Skybox. (Der frühere 2D-Platzhaltermodus wurde entfernt.)

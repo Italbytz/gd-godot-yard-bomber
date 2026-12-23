@@ -1,16 +1,37 @@
 name: Export & Release
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
-    tags:
-      - "v*"
+  pull_request:
+  workflow_dispatch:
 
 jobs:
+  test:
+    name: GdUnit4
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import Resources
+        run: godot --headless --path . --import
+
+      - name: Run Tests
+        run: xvfb-run addons/gdUnit4/runtest.sh --godot_binary "$(which godot)" -a test
+
   export:
     name: Build & Package Release Binaries
+    needs: test
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -42,20 +63,16 @@ jobs:
           godot --headless --editor --quit
 
       - name: Export Windows Desktop
-        run: |
-          godot --headless --export-release "Windows Desktop" builds/windows/YardBomber.exe || test -f builds/windows/YardBomber.exe
+        run: godot --headless --export-release "Windows Desktop" builds/windows/YardBomber.exe
 
       - name: Export Linux
-        run: |
-          godot --headless --export-release "Linux" builds/linux/YardBomber.x86_64 || test -f builds/linux/YardBomber.x86_64
+        run: godot --headless --export-release "Linux" builds/linux/YardBomber.x86_64
 
       - name: Export macOS
-        run: |
-          godot --headless --export-release "macOS" builds/macos/YardBomber.zip || test -f builds/macos/YardBomber.zip
+        run: godot --headless --export-release "macOS" builds/macos/YardBomber.zip
 
       - name: Export Web (HTML5)
-        run: |
-          godot --headless --export-release "Web" builds/web/index.html || test -f builds/web/index.html
+        run: godot --headless --export-release "Web" builds/web/index.html
 
       - name: Package ZIP Archives
         run: |
